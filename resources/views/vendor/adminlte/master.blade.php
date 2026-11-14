@@ -62,6 +62,9 @@
         @endif
     @endif
 
+    {{-- OBS design: primary colour, sidebar and brand (light touch) --}}
+    <link rel="stylesheet" href="{{ asset('css/obs-app.css') }}?v={{ @filemtime(public_path('css/obs-app.css')) ?: '1' }}">
+
     {{-- Custom Stylesheets (post AdminLTE) --}}
     @yield('adminlte_css')
 
@@ -86,6 +89,8 @@
         <link rel="manifest" crossorigin="use-credentials" href="{{ asset('favicons/manifest.json') }}">
         <meta name="msapplication-TileColor" content="#ffffff">
         <meta name="msapplication-TileImage" content="{{ asset('favicons/ms-icon-144x144.png') }}">
+    @else
+        <link rel="icon" type="image/svg+xml" href="{{ asset('images/favicon.svg') }}">
     @endif
 
 </head>

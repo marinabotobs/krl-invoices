@@ -1,0 +1,120 @@
+/* ============================================================
+   InvoiceAI · OBS design base
+   Fonts, design tokens and the «InvoiceAI by OBS Technologies»
+   lockup. Shared by the public site, the auth pages and the app.
+   Tokens are copied from the OBS site (resources/css/obs/base.css,
+   «Φωτεινό εργαστήριο»): porcelain paper, ink-navy, OBS blue and
+   one teal signal reserved for AI.
+   Fonts are self-hosted (no third-party requests):
+   Commissioner and JetBrains Mono, SIL Open Font License 1.1.
+   ============================================================ */
+
+/* ---------- Commissioner (latin + greek subsets) ---------- */
+@font-face{font-family:"Commissioner";font-style:normal;font-weight:400;font-display:swap;src:url("../fonts/obs/commissioner-400-greek.woff2") format("woff2");unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}
+@font-face{font-family:"Commissioner";font-style:normal;font-weight:400;font-display:swap;src:url("../fonts/obs/commissioner-400-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Commissioner";font-style:normal;font-weight:500;font-display:swap;src:url("../fonts/obs/commissioner-500-greek.woff2") format("woff2");unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}
+@font-face{font-family:"Commissioner";font-style:normal;font-weight:500;font-display:swap;src:url("../fonts/obs/commissioner-500-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Commissioner";font-style:normal;font-weight:600;font-display:swap;src:url("../fonts/obs/commissioner-600-greek.woff2") format("woff2");unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}
+@font-face{font-family:"Commissioner";font-style:normal;font-weight:600;font-display:swap;src:url("../fonts/obs/commissioner-600-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Commissioner";font-style:normal;font-weight:700;font-display:swap;src:url("../fonts/obs/commissioner-700-greek.woff2") format("woff2");unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}
+@font-face{font-family:"Commissioner";font-style:normal;font-weight:700;font-display:swap;src:url("../fonts/obs/commissioner-700-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Commissioner";font-style:normal;font-weight:800;font-display:swap;src:url("../fonts/obs/commissioner-800-greek.woff2") format("woff2");unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}
+@font-face{font-family:"Commissioner";font-style:normal;font-weight:800;font-display:swap;src:url("../fonts/obs/commissioner-800-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+/* ---------- JetBrains Mono (numerals / step labels) ---------- */
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url("../fonts/obs/jetbrains-mono-500-greek.woff2") format("woff2");unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url("../fonts/obs/jetbrains-mono-500-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+/* ---------- OBS design tokens ---------- */
+:root{
+  --ink:#101e2e;
+  --ink-2:#2a3b4e;
+  --muted:#52657a;
+  --muted-2:#64748b;
+
+  --bg:#ffffff;
+  --paper:#f6f8fb;
+  --bg-soft-2:#ecf1f7;
+  --charcoal:#0b1c2e;
+  --charcoal-2:#10263c;
+
+  --line:#dde5ed;
+  --line-2:#c3cfdc;
+  --line-deep:rgba(255,255,255,.14);
+
+  --accent:#1571b8;
+  --accent-700:#0f5a96;
+  --accent-800:#0c4a7c;
+  --accent-ink:#ffffff;
+  --accent-soft:#e7f1fa;
+  --accent-2:#57abe0;
+
+  --signal:#0e9488;
+  --signal-soft:#e3f4f1;
+  --grad-ai:linear-gradient(118deg,var(--accent) 0%,#1a8fb4 55%,var(--signal) 100%);
+
+  --success:#12805c;
+  --danger:#b3251e;
+
+  --r-xs:8px;
+  --r-sm:12px;
+  --r:16px;
+  --r-lg:22px;
+  --r-xl:30px;
+
+  --shadow-sm:0 1px 2px rgba(12,28,46,.05), 0 1px 1px rgba(12,28,46,.03);
+  --shadow:0 1px 2px rgba(12,28,46,.05), 0 10px 28px -12px rgba(12,28,46,.14);
+  --shadow-lg:0 2px 6px -2px rgba(12,28,46,.08), 0 32px 64px -24px rgba(12,28,46,.22);
+  --shadow-accent:0 12px 32px -12px rgba(21,113,184,.45);
+
+  --maxw:1200px;
+  --maxw-wide:1280px;
+  --gut:clamp(18px,4.5vw,40px);
+  --sect:clamp(64px,8vw,120px);
+
+  --ff:"Commissioner",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --ff-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+
+  --grid-line:rgba(21,113,184,.055);
+}
+
+/* ============================================================
+   Brand lockup: [mark] InvoiceAI | by [OBS Technologies logo]
+   .iai-lockup--light is for dark backgrounds.
+   ============================================================ */
+.iai-lockup{display:inline-flex;align-items:center;gap:12px;min-width:0;font-family:var(--ff);line-height:1}
+.iai-lockup a{text-decoration:none}
+.iai-lockup__product{display:inline-flex;align-items:center;gap:9px;color:var(--ink);flex-shrink:0}
+.iai-lockup__mark{width:32px;height:32px;flex-shrink:0;display:block}
+.iai-word{font-weight:800;font-size:21px;letter-spacing:-0.025em;color:var(--ink);white-space:nowrap}
+.iai-word b{
+  font-weight:800;
+  background:var(--grad-ai);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.iai-lockup__sep{width:1px;height:30px;background:var(--line-2);flex-shrink:0}
+.iai-lockup__obs{display:inline-flex;align-items:center;gap:7px;color:var(--muted);flex-shrink:0}
+.iai-lockup__by{font-size:12px;font-weight:500;letter-spacing:.02em;color:var(--muted);white-space:nowrap}
+.iai-lockup__obs img{height:34px;width:auto;display:block}
+.iai-lockup__obs:hover .iai-lockup__by{color:var(--accent-700)}
+
+.iai-lockup--light .iai-lockup__product,.iai-lockup--light .iai-word{color:#fff}
+.iai-lockup--light .iai-word b{background:linear-gradient(118deg,#8fd0ff 0%,#57d0b8 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.iai-lockup--light .iai-lockup__sep{background:var(--line-deep)}
+.iai-lockup--light .iai-lockup__by{color:#9fb0c0}
+.iai-lockup--light .iai-lockup__obs:hover .iai-lockup__by{color:#fff}
+.iai-lockup--light .iai-lockup__obs img{filter:brightness(0) invert(1)}
+
+.iai-lockup--sm{gap:10px}
+.iai-lockup--sm .iai-lockup__mark{width:28px;height:28px}
+.iai-lockup--sm .iai-word{font-size:18px}
+.iai-lockup--sm .iai-lockup__sep{height:24px}
+.iai-lockup--sm .iai-lockup__obs img{height:28px}
+
+@media (max-width:420px){
+  .iai-lockup{gap:9px}
+  .iai-lockup__mark{width:28px;height:28px}
+  .iai-word{font-size:18px}
+  .iai-lockup__sep{height:24px}
+  .iai-lockup__by{font-size:11px}
+  .iai-lockup__obs img{height:28px}
+}

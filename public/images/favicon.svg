@@ -1,26 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
   <defs>
-    <linearGradient id="favGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#4F46E5;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#7C3AED;stop-opacity:1" />
-    </linearGradient>
-    <linearGradient id="favAiGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#F59E0B;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#EF4444;stop-opacity:1" />
+    <linearGradient id="iaiMarkGrad" x1="4" y1="2" x2="28" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1571b8"/>
+      <stop offset=".55" stop-color="#1a8fb4"/>
+      <stop offset="1" stop-color="#0e9488"/>
     </linearGradient>
   </defs>
-
-  <!-- Document body -->
-  <rect x="2" y="2" width="24" height="28" rx="3" fill="url(#favGradient)"/>
-
-  <!-- Folded corner -->
-  <path d="M 18 2 L 26 10 L 18 10 Z" fill="#A5B4FC"/>
-
-  <!-- Document lines -->
-  <rect x="6" y="12" width="14" height="2" rx="1" fill="white" opacity="0.9"/>
-  <rect x="6" y="17" width="10" height="2" rx="1" fill="white" opacity="0.7"/>
-
-  <!-- AI Badge -->
-  <circle cx="22" cy="24" r="7" fill="url(#favAiGradient)"/>
-  <text x="22" y="27" font-family="Arial, sans-serif" font-size="6" font-weight="bold" fill="white" text-anchor="middle">AI</text>
+  <path d="M8.5 2h10.2L27 10.3V26a4 4 0 0 1-4 4H8.5a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4z" fill="url(#iaiMarkGrad)"/>
+  <path d="M18.7 2v5.3a3 3 0 0 0 3 3H27z" fill="#9fd6f5"/>
+  <rect x="8.6" y="13" width="9.5" height="2.2" rx="1.1" fill="#fff"/>
+  <rect x="8.6" y="17.6" width="7" height="2.2" rx="1.1" fill="#fff" opacity=".8"/>
+  <rect x="8.6" y="22.2" width="5" height="2.2" rx="1.1" fill="#fff" opacity=".6"/>
+  <path d="M21.3 16.2l1.15 3.05 3.05 1.15-3.05 1.15-1.15 3.05-1.15-3.05-3.05-1.15 3.05-1.15z" fill="#fff"/>
 </svg>
