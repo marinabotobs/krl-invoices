@@ -329,6 +329,7 @@ class GreekLegalTest extends TestCase
     {
         return [
             'name' => 'Synthetic User', 'email' => 'synthetic-user@example.test', 'company_name' => 'Synthetic Co', 'vat_number' => '000000012',
+            'company_address' => 'Fixture Street 1', 'activity' => 'Fixture services',
             'password' => 'Synthetic-Pass-2026!', 'password_confirmation' => 'Synthetic-Pass-2026!', 'plan_id' => $plan->id,
         ];
     }

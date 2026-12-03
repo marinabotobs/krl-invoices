@@ -68,13 +68,14 @@
     "Δοκιμαστικά στοιχεία, χωρίς κλήση στην ΑΑΔΕ: 000000012.": "Try synthetic details with 000000012. No AADE request is made.",
     "Με την επιλογή συμπλήρωσης, το ΑΦΜ αποστέλλεται στην ΑΑΔΕ για ανάκτηση στοιχείων επιχείρησης.": "Choosing autofill sends the VAT number to AADE to retrieve business details.",
     "Η αναζήτηση στην ΑΑΔΕ δεν είναι ενεργή. Μπορείτε να συμπληρώσετε τα στοιχεία σας χειροκίνητα.": "AADE lookup is not enabled. You can enter the details manually.",
-    "Διεύθυνση επιχείρησης (προαιρετική)": "Business address (optional)",
     "Το ΑΦΜ δεν είναι έγκυρο. Ελέγξτε τα 9 ψηφία.": "The Greek VAT number is invalid. Check the nine digits.",
     "ΑΦΜ επιχείρησης": "Business VAT number",
     "9 ψηφία": "9 digits",
     "Συμπληρώστε το ΑΦΜ της επιχείρησης.": "Enter the business VAT number.",
     "Μόλις συμπληρώσετε έγκυρο ΑΦΜ, αποστέλλεται στην ΑΑΔΕ για αυτόματη συμπλήρωση επωνυμίας και διεύθυνσης.": "When you enter a valid VAT number, it is sent to AADE to fill the business name and address automatically.",
     "Πληκτρολογήστε 000000012 για αυτόματη συμπλήρωση δοκιμαστικών στοιχείων, χωρίς κλήση στην ΑΑΔΕ.": "Enter 000000012 to fill the sample details automatically without contacting AADE.",
-    "Κύριος ΚΑΔ (προαιρετικός)": "Primary activity code (optional)",
-    "Κύρια δραστηριότητα (προαιρετική)": "Primary business activity (optional)"
+    "Διεύθυνση επιχείρησης": "Business address",
+    "Κύρια δραστηριότητα": "Primary business activity",
+    "Συμπληρώστε τη διεύθυνση της επιχείρησης.": "Enter the business address.",
+    "Συμπληρώστε την κύρια δραστηριότητα.": "Enter the primary business activity."
 }

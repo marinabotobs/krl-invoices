@@ -191,25 +191,17 @@
                         </div>
 
                         <div>
-                            <label for="company_address" class="block text-sm font-medium text-gray-700 mb-1.5">{{ __('Διεύθυνση επιχείρησης (προαιρετική)') }}</label>
-                            <input id="company_address" name="company_address" value="{{ old('company_address') }}" maxlength="255" autocomplete="street-address"
+                            <label for="company_address" class="block text-sm font-medium text-gray-700 mb-1.5">{{ __('Διεύθυνση επιχείρησης') }} <span class="text-red-600" aria-hidden="true">*</span></label>
+                            <input id="company_address" name="company_address" value="{{ old('company_address') }}" maxlength="255" autocomplete="street-address" required
                                 class="w-full px-4 py-2.5 rounded-xl border border-obs-line-2">
                             @error('company_address')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                            <div>
-                                <label for="activity_code" class="block text-sm font-medium text-gray-700 mb-1.5">{{ __('Κύριος ΚΑΔ (προαιρετικός)') }}</label>
-                                <input id="activity_code" name="activity_code" value="{{ old('activity_code') }}" inputmode="numeric" pattern="[0-9]{2,8}" maxlength="8"
-                                    class="w-full px-4 py-2.5 rounded-xl border border-obs-line-2">
-                                @error('activity_code')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                            </div>
-                            <div class="sm:col-span-2">
-                                <label for="activity" class="block text-sm font-medium text-gray-700 mb-1.5">{{ __('Κύρια δραστηριότητα (προαιρετική)') }}</label>
-                                <input id="activity" name="activity" value="{{ old('activity') }}" maxlength="255"
-                                    class="w-full px-4 py-2.5 rounded-xl border border-obs-line-2">
-                                @error('activity')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                            </div>
+                        <div>
+                            <label for="activity" class="block text-sm font-medium text-gray-700 mb-1.5">{{ __('Κύρια δραστηριότητα') }} <span class="text-red-600" aria-hidden="true">*</span></label>
+                            <input id="activity" name="activity" value="{{ old('activity') }}" maxlength="255" required
+                                class="w-full px-4 py-2.5 rounded-xl border border-obs-line-2">
+                            @error('activity')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                         </div>
 
                         <!-- Email -->

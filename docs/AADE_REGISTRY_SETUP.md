@@ -1,6 +1,6 @@
 # Greek AFM and primary activity
 
-Registration requires a valid Greek AFM and accepts editable company name, address, primary activity code (KAD), and description. The local demo automatically proposes fictional data for `000000012`, including a sample primary activity. The guest endpoint serves synthetic data only in the local demo. In production the user enters these fields manually.
+Registration requires a valid Greek AFM, company name, address and primary activity description. The KAD code is not requested or stored by the signup flow. The local demo automatically proposes fictional data for `000000012`, including a sample primary activity. The guest endpoint serves synthetic data only in the local demo. In production the user enters these fields manually.
 
 The [AADE Business Registry](https://www.aade.gr/anazitisi-basikon-stoiheion-mitrooy-epiheiriseon) returns KAD codes, descriptions and activity type. It uses dedicated special Registry credentials, not myDATA REST API credentials and not a user's TAXISnet password. The Registry parser accepts the primary activity (`firm_act_kind=1`) only. It never substitutes a secondary activity when the primary is absent.
 

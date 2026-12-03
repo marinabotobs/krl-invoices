@@ -56,21 +56,25 @@ class RegistrationVatLookupTest extends TestCase
         $this->assertDatabaseCount('companies', 0);
     }
 
-    public function test_trial_registration_persists_optional_confirmed_fields_without_lookup(): void
+    public function test_trial_requires_and_persists_address_and_activity_but_ignores_kad(): void
     {
         Http::fake();
         Notification::fake();
-        $this->post('/register', [
+        $fields = [
             'name' => 'Fixture Accountant', 'company_name' => 'Fixture Company', 'workspace_type' => 'accounting',
             'vat_number' => 'EL 000.000.012', 'company_address' => 'Fixture Street 1',
             'activity_code' => '06201000', 'activity' => 'Fixture Main Activity',
             'email' => 'registry-fixture@example.test', 'terms' => '1', 'plan_id' => 'trial',
             'password' => 'FixtureOnly!82', 'password_confirmation' => 'FixtureOnly!82',
-        ])->assertRedirect(route('dashboard'));
+        ];
+        $this->from('/register')->post('/register', array_diff_key($fields, array_flip(['company_address', 'activity'])))
+            ->assertSessionHasErrors(['company_address', 'activity']);
+        $this->assertDatabaseCount('companies', 0);
+        $this->post('/register', $fields)->assertRedirect(route('dashboard'));
         $company = User::where('email', 'registry-fixture@example.test')->firstOrFail()->company;
         $this->assertSame('000000012', $company->vat_number);
         $this->assertSame('Fixture Street 1', $company->address);
-        $this->assertSame('06201000', $company->activity_code);
+        $this->assertNull($company->activity_code);
         $this->assertSame('Fixture Main Activity', $company->activity);
         Http::assertNothingSent();
     }

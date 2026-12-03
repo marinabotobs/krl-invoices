@@ -24,6 +24,7 @@ class RegistrationTest extends TestCase
             'name' => 'Test User',
             'company_name' => 'Synthetic Trial',
             'vat_number' => '000000012',
+            'company_address' => 'Fixture Street 1', 'activity' => 'Fixture services',
             'plan_id' => 'trial',
             'terms' => '1',
             'email' => 'test@example.com',

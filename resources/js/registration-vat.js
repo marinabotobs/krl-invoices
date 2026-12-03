@@ -15,7 +15,6 @@ if (root) {
     const targets = {
         name: document.getElementById('company_name'),
         address: document.getElementById('company_address'),
-        activity_code: document.getElementById('activity_code'),
         activity: document.getElementById('activity'),
     };
     const clean = value => value.replace(/[\s.\-]+/g, '').replace(/^(?:EL|GR|ΕΛ)(?=\d)/iu, '');

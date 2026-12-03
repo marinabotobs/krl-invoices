@@ -23,6 +23,9 @@ final class RegistrationLookupController extends Controller
             return response()->json(['status' => 'unavailable'], 200, $headers);
         }
 
-        return response()->json($lookup->find($afm), 200, $headers);
+        $result = $lookup->find($afm);
+        unset($result['activity_code']);
+
+        return response()->json($result, 200, $headers);
     }
 }

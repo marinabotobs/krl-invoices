@@ -58,9 +58,8 @@ class SubscriptionRegistrationController extends Controller
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
             'company_name' => ['required', 'string', 'max:255'],
             'vat_number' => ['required', 'string', 'max:9', new \App\Rules\Afm],
-            'company_address' => ['nullable', 'string', 'max:255'],
-            'activity_code' => ['nullable', 'string', 'regex:/\A[0-9]{2,8}\z/'],
-            'activity' => ['nullable', 'string', 'max:255'],
+            'company_address' => ['required', 'string', 'max:255'],
+            'activity' => ['required', 'string', 'max:255'],
             'workspace_type' => ['sometimes', 'required', 'string', Rule::in(['business', 'accounting'])],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'plan_id' => $isTrial
@@ -68,6 +67,8 @@ class SubscriptionRegistrationController extends Controller
                 : ['required', 'integer', Rule::exists('plans', 'id')->where('is_active', true)],
             'terms' => ['accepted'],
         ], [
+            'company_address.required' => __('Συμπληρώστε τη διεύθυνση της επιχείρησης.'),
+            'activity.required' => __('Συμπληρώστε την κύρια δραστηριότητα.'),
             'vat_number.required' => __('Συμπληρώστε το ΑΦΜ της επιχείρησης.'),
             'workspace_type.in' => __('Επιλέξτε Επιχείρηση ή Λογιστικό γραφείο.'),
             'terms.accepted' => __('Για να συνεχίσετε πρέπει να αποδεχτείτε τους Όρους Χρήσης.'),
@@ -89,7 +90,6 @@ class SubscriptionRegistrationController extends Controller
                 'workspace_type' => $workspaceType,
                 'vat_number' => $validated['vat_number'] ?? null,
                 'address' => $validated['company_address'] ?? null,
-                'activity_code' => $validated['activity_code'] ?? null,
                 'activity' => $validated['activity'] ?? null,
                 // Never keep the plaintext password in the session store.
                 'password_hash' => Hash::make($request->password),
@@ -118,7 +118,6 @@ class SubscriptionRegistrationController extends Controller
                 'workspace_type' => $workspaceType,
                 'vat_number' => $validated['vat_number'] ?? null,
                 'address' => $validated['company_address'] ?? null,
-                'activity_code' => $validated['activity_code'] ?? null,
                 'activity' => $validated['activity'] ?? null,
                 'is_active' => true,
             ]);
@@ -256,7 +255,6 @@ class SubscriptionRegistrationController extends Controller
                 'workspace_type' => ($registration['workspace_type'] ?? null) === 'accounting' ? 'accounting' : 'business',
                 'vat_number' => $registration['vat_number'] ?? null,
                 'address' => $registration['address'] ?? null,
-                'activity_code' => $registration['activity_code'] ?? null,
                 'activity' => $registration['activity'] ?? null,
                 'is_active' => true,
             ]);
