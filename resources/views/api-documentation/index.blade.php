@@ -1,4 +1,4 @@
-@extends('adminlte::page')
+@extends('workspace.settings-layout')
 
 @section('title', 'Τεκμηρίωση API')
 

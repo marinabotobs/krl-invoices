@@ -1,3 +1,4 @@
+import { mountBilling, mountBillingDetails, mountWorkspaceNav } from './workspace-shell.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowDownToLine, ArrowRight, Braces, ChevronRight, Clipboard, FileText, LayoutGrid, List, Plus, QrCode, Search, Sparkles, Upload, X } from 'lucide-react';
@@ -262,3 +263,7 @@ for (const node of document.querySelectorAll('[data-invoiceai-softone]')) {
     const data=JSON.parse(node.querySelector('script[type="application/json"]').textContent);
     createRoot(node).render(<SoftoneSend data={data}/>);
 }
+
+mountWorkspaceNav();
+mountBilling();
+mountBillingDetails();
