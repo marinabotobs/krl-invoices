@@ -178,7 +178,7 @@ function Workspace({data}) {
         <div className="iai-metrics">
             <article><span><FileText size={17}/> Όλα τα τιμολόγια</span><strong>{data.count}</strong></article>
             <article><span><LayoutGrid size={17}/> Αυτόν τον μήνα</span><strong>{data.month}</strong></article>
-            <article><span><Sparkles size={17}/> {data.usage?.label ?? 'Χρήση'}</span><strong>{data.usage ? <>{data.usage.used}<small> / {data.usage.limit}</small></> : '—'}</strong>{data.usage && data.usage.limit > 0 && <progress aria-label={data.usage.label} max={data.usage.limit} value={data.usage.used}/>}</article>
+            <article><span><Sparkles size={17}/> {data.usage?.label ?? 'Χρήση'}</span><strong>{data.usage?.unlimited ? 'Χωρίς όριο' : (data.usage ? <>{data.usage.used}<small> / {data.usage.limit}</small></> : '—')}</strong>{data.usage && data.usage.limit > 0 && <progress aria-label={data.usage.label} max={data.usage.limit} value={data.usage.used}/>}</article>
         </div>
         <section className="iai-work-panel">
             <div className="iai-list-head"><div><h2>Πρόσφατα τιμολόγια</h2><p>Τα τελευταία αρχεία που επεξεργάστηκες.</p></div>{data.invoices.length>0&&<label className="iai-search"><Search size={16}/><input aria-label="Αναζήτηση στα πρόσφατα" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Εκδότης ή αριθμός"/></label>}</div>

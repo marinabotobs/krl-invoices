@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\SoftoneConnection;
+use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -12,6 +13,14 @@ class SoftoneGateway
     {
         return app()->environment(['local', 'testing']) && $company > 0
             && $company === (int) config('softone.demo_company_id');
+    }
+
+    public static function unlimitedPreviewUploads(?User $user, int $company): bool
+    {
+        return self::demo($company) && $user !== null
+            && (int) $user->company_id === $company
+            && (int) $user->id > 0
+            && (int) $user->id === (int) config('softone.unlimited_preview_upload_user_id');
     }
 
     public static function endpoint(): ?string

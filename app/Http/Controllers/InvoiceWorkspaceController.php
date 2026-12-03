@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Invoice;
+use App\Services\SoftoneGateway;
 
 class InvoiceWorkspaceController extends Controller
 {
@@ -13,7 +14,8 @@ class InvoiceWorkspaceController extends Controller
         }
 
         $company = current_company();
-        $trial = $company?->governingTrial();
+        $unlimitedPreview = SoftoneGateway::unlimitedPreviewUploads(auth()->user(), (int) $company?->id);
+        $trial = $unlimitedPreview ? null : $company?->governingTrial();
         $startOfMonth = now('Europe/Athens')->startOfMonth()->utc();
         $startOfNextMonth = now('Europe/Athens')->addMonthNoOverflow()->startOfMonth()->utc();
         $invoices = Invoice::query()
@@ -27,11 +29,11 @@ class InvoiceWorkspaceController extends Controller
                 'count' => Invoice::count(),
                 'month' => Invoice::where('created_at', '>=', $startOfMonth)
                     ->where('created_at', '<', $startOfNextMonth)->count(),
-                'usage' => $trial
+                'usage' => $unlimitedPreview ? ['label' => 'Ιδιωτική προεπισκόπηση', 'unlimited' => true] : ($trial
                     ? ['label' => 'Δωρεάν δοκιμή', 'used' => $trial->invoices_used, 'limit' => $trial->invoice_limit]
                     : ($company?->currentPlan()
                         ? ['label' => 'Μηνιαία χρήση', 'used' => $company->invoicesUsedThisMonth(), 'limit' => $company->invoiceLimit()]
-                        : null),
+                        : null)),
                 'invoices' => $invoices->map(fn (Invoice $invoice) => [
                     'url' => route('invoices.show', $invoice),
                     'number' => $invoice->invoice_number,

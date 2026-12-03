@@ -78,9 +78,10 @@ class InvoiceController extends Controller
         if ($demo && ! LocalInvoiceScanner::available() && collect($files)->contains(fn ($file) => ! DemoInvoiceSample::matches($file))) {
             return back()->with('error', 'Η τοπική προσομοίωση δέχεται μόνο το συνθετικό δείγμα. Δεν αποθηκεύτηκε ούτε στάλθηκε το αρχείο σας.');
         }
+        $unlimitedPreview = SoftoneGateway::unlimitedPreviewUploads($request->user(), (int) $company?->id);
         // Local free trial (only when there is no active paid subscription): total limit and
         // end date are enforced per file with an atomic reservation below.
-        $trial = ($company && !$request->user()->is_super_admin) ? $company->governingTrial() : null;
+        $trial = ($company && !$unlimitedPreview && !$request->user()->is_super_admin) ? $company->governingTrial() : null;
 
         if ($trial) {
             $denial = $trial->denial(count($files));
@@ -88,7 +89,7 @@ class InvoiceController extends Controller
             if ($denial) {
                 return redirect()->route('billing.plans')->with('error', $denial['message']);
             }
-        } elseif ($company && !$request->user()->is_super_admin) {
+        } elseif ($company && !$unlimitedPreview && !$request->user()->is_super_admin) {
             if (!$company->hasActiveSubscription()) {
                 return redirect()->route('billing.plans')
                     ->with('error', 'Επιλέξτε πακέτο συνδρομής για να ανεβάσετε τιμολόγια.');
@@ -212,7 +213,7 @@ class InvoiceController extends Controller
                 }
 
                 // Increment invoice usage for the company (paid plans; a trial slot is already taken)
-                if ($company && !$request->user()->is_super_admin && !$trial) {
+                if ($company && !$unlimitedPreview && !$request->user()->is_super_admin && !$trial) {
                     $company->incrementInvoiceUsage();
                     if (! $demo) {
                         $this->checkUsageWarning($request->user(), $company);
