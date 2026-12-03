@@ -55,6 +55,11 @@ class SoftoneInvoice
         return null;
     }
 
+    public static function quantityField(array $settings): string
+    {
+        return ($settings['purchase_quantity_field'] ?? null) === 'QTY1' ? 'QTY1' : 'QTY';
+    }
+
     public static function payload(Invoice $invoice, array $settings, array $mapping): array
     {
         $data = ['PURDOC' => [[
@@ -67,7 +72,7 @@ class SoftoneInvoice
         if (isset($mapping['payment_id'])) {
             $data['PURDOC'][0]['PAYMENT'] = (int) $mapping['payment_id'];
         }
-        $quantityField = ($settings['purchase_quantity_field'] ?? null) === 'QTY1' ? 'QTY1' : 'QTY';
+        $quantityField = self::quantityField($settings);
         foreach ($invoice->lineItems as $line) {
             $map = $mapping['lines'][$line->id];
             $row = ['MTRL' => (int) $map['id'], $quantityField => $line->quantity, 'PRICE' => $line->unit_price];

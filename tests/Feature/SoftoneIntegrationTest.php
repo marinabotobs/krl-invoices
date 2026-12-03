@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class SoftoneIntegrationTest extends TestCase
@@ -72,7 +73,7 @@ class SoftoneIntegrationTest extends TestCase
         $this->assertDatabaseCount('softone_transmissions', 0);
     }
 
-    public function test_real_flow_checks_supplier_and_totals_before_one_insert(): void
+    public function test_real_flow_checks_supplier_totals_and_lines_before_one_insert(): void
     {
         [$company, $user, $invoice, $fields] = $this->fixture();
         config(['softone.endpoint' => self::ENDPOINT, 'softone.writes_enabled' => true]);
@@ -95,7 +96,11 @@ class SoftoneIntegrationTest extends TestCase
             ->map(fn ($pair) => $pair[0]->data())->values()->all();
         $this->assertSame('calculate', $calculate['service']);
         $this->assertSame('setData', $insert['service']);
-        $this->assertSame('PURDOC:NETAMNT,VATAMNT,SUMAMNT', $calculate['LOCATEINFO']);
+        $this->assertSame(
+            'PURDOC:NETAMNT,VATAMNT,SUMAMNT;ITELINES:MTRL,QTY1,PRICE,VAT,LINEVAL,VATAMNT,WHOUSE;'
+                .'SRVLINES:MTRL,QTY1,PRICE,VAT,LINEVAL,VATAMNT;VATANAL:VAT,VAT_VAT_PERCNT',
+            $calculate['LOCATEINFO'],
+        );
         $this->assertArrayNotHasKey('LOCATEINFO', $insert);
         $this->assertSame($calculate['data'], $insert['data']);
         $this->assertSame('', $insert['KEY']);
@@ -156,15 +161,114 @@ class SoftoneIntegrationTest extends TestCase
         Http::assertSentCount(5);
     }
 
-    private function fake(string $amount = '124.00', bool $fails = false): void
+    #[DataProvider('badCalculateLines')]
+    public function test_unverified_lines_block_write_with_matching_header_totals(callable $change): void
+    {
+        [, $user, $invoice, $fields] = $this->fixture();
+        config(['softone.endpoint' => self::ENDPOINT, 'softone.writes_enabled' => true]);
+        $this->fake(changeCalculated: $change);
+        $this->setupCompany($user);
+        $fields['lines'][array_key_first($fields['lines'])]['vat_id'] = '15';
+        $this->post('/company/softone/test')->assertSessionHas('success');
+        $this->post(route('invoices.softone.send', $invoice), $fields)->assertSessionHas(
+            'error', 'Το SoftOne δεν επιβεβαίωσε τις γραμμές (είδη, ποσότητες, τιμές, αξίες ή ΦΠΑ). Δεν έγινε καταχώρηση.',
+        );
+        Http::assertNotSent(fn (Request $r) => $r['service'] === 'setData');
+        $this->assertDatabaseCount('softone_transmissions', 0);
+    }
+
+    public static function badCalculateLines(): array
+    {
+        return [
+            'missing line table' => [function (array &$data) { unset($data['SRVLINES']); }],
+            'different type' => [function (array &$data) { $data['ITELINES'] = $data['SRVLINES']; unset($data['SRVLINES']); }],
+            'unexpected line' => [fn (array &$data) => $data['SRVLINES'][] = $data['SRVLINES'][0]],
+            'wrong product mapping' => [fn (array &$data) => $data['SRVLINES'][0]['MTRL'] = 72],
+            'precision lost by rounding quantity' => [fn (array &$data) => $data['SRVLINES'][0]['QTY'] = '2.00001'],
+            'wrong unit price' => [fn (array &$data) => $data['SRVLINES'][0]['PRICE'] = '49.99'],
+            'ambiguous localized decimal' => [fn (array &$data) => $data['SRVLINES'][0]['PRICE'] = '50,00'],
+            'wrong row net' => [fn (array &$data) => $data['SRVLINES'][0]['LINEVAL'] = '100.01'],
+            'wrong row VAT amount' => [fn (array &$data) => $data['SRVLINES'][0]['VATAMNT'] = '24.01'],
+            'missing row VAT amount' => [function (array &$data) { unset($data['SRVLINES'][0]['VATAMNT']); }],
+            'missing VAT analysis' => [function (array &$data) { unset($data['VATANAL']); }],
+            'VAT ID is not a percent' => [function (array &$data) { $data['SRVLINES'][0]['VAT'] = '24'; $data['VATANAL'][0]['VAT'] = '24'; unset($data['VATANAL'][0]['VAT_VAT_PERCNT']); }],
+            'ambiguous duplicate VAT code' => [fn (array &$data) => $data['VATANAL'][] = $data['VATANAL'][0]],
+            'wrong VAT percent' => [fn (array &$data) => $data['VATANAL'][0]['VAT_VAT_PERCNT'] = '23.99'],
+            'different explicitly selected VAT ID at same rate' => [function (array &$data) {
+                $data['VATANAL'][0]['VAT'] = '16';
+                $data['SRVLINES'][0]['VAT'] = '16';
+            }],
+        ];
+    }
+
+    public function test_swapped_line_vat_is_rejected_even_when_header_totals_agree(): void
+    {
+        [, $user, $invoice, $fields] = $this->fixture();
+        $invoice->update(['subtotal' => 200, 'vat_total' => 37, 'grand_total' => 237]);
+        $second = $invoice->lineItems()->create(['description' => 'Second synthetic service',
+            'quantity' => 2, 'unit_price' => 50, 'line_total' => 100, 'vat_rate' => 13]);
+        $fields['lines'][$second->id] = ['id' => 72, 'type' => 'service'];
+        config(['softone.endpoint' => self::ENDPOINT, 'softone.writes_enabled' => true]);
+        $this->fake(changeCalculated: function (array &$data) {
+            $data['PURDOC'] = [['NETAMNT' => '200.00', 'VATAMNT' => '37.00', 'SUMAMNT' => '237.00']];
+            $data['VATANAL'][] = ['VAT' => '16', 'VAT_VAT_PERCNT' => '13.00'];
+            $data['SRVLINES'] = [
+                ['MTRL' => '71', 'QTY' => '2', 'PRICE' => '50.0', 'LINEVAL' => '100', 'VAT' => '16', 'VATAMNT' => '13'],
+                ['MTRL' => '72', 'QTY' => '2', 'PRICE' => '50.0', 'LINEVAL' => '100', 'VAT' => '15', 'VATAMNT' => '24'],
+            ];
+        });
+        $this->setupCompany($user);
+        $this->post('/company/softone/test')->assertSessionHas('success');
+        $this->post(route('invoices.softone.send', $invoice), $fields)->assertSessionHas('error');
+        Http::assertNotSent(fn (Request $r) => $r['service'] === 'setData');
+        $this->assertDatabaseCount('softone_transmissions', 0);
+    }
+
+    public function test_matching_goods_and_service_lines_can_be_verified(): void
+    {
+        [, $user, $invoice, $fields] = $this->fixture();
+        $invoice->update(['subtotal' => 200, 'vat_total' => 37, 'grand_total' => 237]);
+        $second = $invoice->lineItems()->create(['description' => 'Second synthetic item',
+            'quantity' => 2, 'unit_price' => 50, 'line_total' => 100, 'vat_rate' => 13]);
+        $fields['lines'][$second->id] = ['id' => 72, 'type' => 'item'];
+        config(['softone.endpoint' => self::ENDPOINT, 'softone.writes_enabled' => true]);
+        $this->fake(changeCalculated: function (array &$data) {
+            $data['PURDOC'] = [['NETAMNT' => '200.00', 'VATAMNT' => '37.00', 'SUMAMNT' => '237.00']];
+            $data['ITELINES'] = [['MTRL' => 72, 'QTY' => 2.0, 'PRICE' => 50, 'LINEVAL' => 100,
+                'VAT' => 16, 'VATAMNT' => 13, 'WHOUSE' => '7']];
+            $data['VATANAL'][] = ['VAT' => '16', 'VAT_VAT_PERCNT' => '13.00'];
+        });
+        $this->setupCompany($user, extra: ['warehouse' => 7]);
+        $this->post('/company/softone/test')->assertSessionHas('success');
+        $this->post(route('invoices.softone.send', $invoice), $fields)->assertSessionHas('success');
+        Http::assertSent(fn (Request $r) => $r['service'] === 'setData');
+        $this->assertDatabaseCount('softone_transmissions', 1);
+    }
+
+    private function fake(string $amount = '124.00', bool $fails = false, ?callable $changeCalculated = null): void
     {
         Http::preventStrayRequests()->fake([
             self::ENDPOINT => fn (Request $r) => match ($r['service']) {
                 'login' => Http::response(['success' => true, 'clientID' => 'fixture-token']),
                 'getData' => Http::response(['success' => true, 'data' => ['SUPPLIER' => [['AFM' => '012345678']]]]),
-                'calculate' => Http::response(['success' => true, 'data' => ['PURDOC' => [['NETAMNT' => '100.00', 'VATAMNT' => '24.00', 'SUMAMNT' => $amount]]]]),
+                'calculate' => $this->calculated($r, $amount, $changeCalculated),
                 'setData' => $fails ? Http::response([], 504) : Http::response(['success' => true, 'id' => '988']),
             },
         ]);
+    }
+
+    private function calculated(Request $request, string $amount, ?callable $change)
+    {
+        $qty = array_key_exists('QTY1', $request['data']['SRVLINES'][0]) ? 'QTY1' : 'QTY';
+        $data = [
+            'PURDOC' => [['NETAMNT' => '100.00', 'VATAMNT' => '24.00', 'SUMAMNT' => $amount]],
+            'SRVLINES' => [['MTRL' => '71', $qty => '2', 'PRICE' => '50.0', 'LINEVAL' => '100', 'VAT' => '15', 'VATAMNT' => '24']],
+            'VATANAL' => [['VAT' => '15', 'VAT_VAT_PERCNT' => '24.00']],
+        ];
+        if ($change !== null) {
+            $change($data);
+        }
+
+        return Http::response(['success' => true, 'data' => $data]);
     }
 }

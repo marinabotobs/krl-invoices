@@ -8,6 +8,7 @@ use App\Models\SoftoneTransmission;
 use App\Services\SoftoneGateway;
 use App\Services\LocalInvoiceScanner;
 use App\Services\SoftoneInvoice;
+use App\Services\SoftonePurchasePreflight;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -204,14 +205,13 @@ class SoftoneController extends Controller
                 }
                 $calculated = $gateway->request($endpoint, $base + [
                     'service' => 'calculate',
-                    'LOCATEINFO' => 'PURDOC:NETAMNT,VATAMNT,SUMAMNT', 'data' => $payload,
+                    'LOCATEINFO' => SoftonePurchasePreflight::locateInfo($connection->options), 'data' => $payload,
                 ] + $purchaseObject);
-                $totals = $calculated['data']['PURDOC'][0] ?? [];
-                foreach (['NETAMNT' => $invoice->subtotal, 'VATAMNT' => $invoice->vat_total, 'SUMAMNT' => $invoice->grand_total] as $key => $value) {
-                    if (! $calculated['success'] || ! is_numeric($totals[$key] ?? null) ||
-                        SoftoneInvoice::cents($totals[$key]) !== SoftoneInvoice::cents($value)) {
-                        return back()->with('error', 'Το SoftOne δεν επιβεβαίωσε καθαρή αξία, ΦΠΑ και σύνολο. Δεν έγινε καταχώρηση.');
-                    }
+                if (! SoftonePurchasePreflight::headerMatches($calculated, $invoice)) {
+                    return back()->with('error', 'Το SoftOne δεν επιβεβαίωσε καθαρή αξία, ΦΠΑ και σύνολο. Δεν έγινε καταχώρηση.');
+                }
+                if (! SoftonePurchasePreflight::linesMatch($calculated, $invoice, $connection->options, $mapping)) {
+                    return back()->with('error', 'Το SoftOne δεν επιβεβαίωσε τις γραμμές (είδη, ποσότητες, τιμές, αξίες ή ΦΠΑ). Δεν έγινε καταχώρηση.');
                 }
             } catch (Throwable) {
                 return back()->with('error', 'Απέτυχε ο έλεγχος του παραστατικού. Δεν έγινε καταχώρηση.');
