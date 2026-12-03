@@ -7,7 +7,6 @@ use App\Rules\Afm;
 use App\Services\Aade\RegistrationLookup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\RateLimiter;
 
 final class RegistrationLookupController extends Controller
 {
@@ -19,13 +18,9 @@ final class RegistrationLookupController extends Controller
         if (! Afm::isValid($afm)) {
             return response()->json(['status' => 'invalid'], 422, $headers);
         }
-        $mode = $lookup->mode();
-        if ($mode === null) {
+        // This guest endpoint serves synthetic local data only, regardless of credentials.
+        if ($lookup->mode() !== 'demo') {
             return response()->json(['status' => 'unavailable'], 200, $headers);
-        }
-        if ($mode !== 'demo'
-            && ! RateLimiter::attempt('invoiceai:registration-aade', 24, fn () => true, 60)) {
-            return response()->json(['status' => 'unavailable'], 429, $headers);
         }
 
         return response()->json($lookup->find($afm), 200, $headers);

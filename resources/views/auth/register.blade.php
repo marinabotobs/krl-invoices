@@ -146,7 +146,7 @@
                         </div>
 
                         @php
-                            $registryMode = app(\App\Services\Aade\RegistrationLookup::class)->mode();
+                            $registryMode = app(\App\Services\Aade\RegistrationLookup::class)->mode() === 'demo';
                         @endphp
                         <div data-registration-vat @if($registryMode) data-lookup-url="{{ route('register.afm.lookup') }}" @endif>
                             <label for="vat_number" class="block text-sm font-medium text-gray-700 mb-1.5">{{ __('ΑΦΜ επιχείρησης') }} <span class="text-red-600" aria-hidden="true">*</span></label>
@@ -154,14 +154,11 @@
                                 <input id="vat_number" name="vat_number" value="{{ old('vat_number') }}" inputmode="numeric" maxlength="24" autocomplete="off" required placeholder="{{ __('9 ψηφία') }}"
                                     aria-describedby="registration-vat-info registration-vat-status @error('vat_number') registration-vat-error @enderror"
                                     @error('vat_number') aria-invalid="true" @enderror
-                                    class="min-w-[7rem] flex-1 px-4 py-2.5 rounded-xl border border-obs-line-2">
-                                @if($registryMode)<button type="button" data-vat-action class="px-3 py-2 rounded-xl border border-obs-line-2 text-obs-ink font-semibold">{{ __('Συμπλήρωση από ΑΦΜ') }}</button>@endif
+                                    class="w-full px-4 py-2.5 rounded-xl border border-obs-line-2">
                             </div>
                             @error('vat_number')<p id="registration-vat-error" class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                            @if($registryMode === 'demo')
-                                <p id="registration-vat-info" class="mt-1 text-sm text-gray-600">{{ __('Δοκιμαστικά στοιχεία, χωρίς κλήση στην ΑΑΔΕ: 000000012.') }}</p>
-                            @elseif($registryMode === 'aade')
-                                <p id="registration-vat-info" class="mt-1 text-sm text-gray-600">{{ __('Μόλις συμπληρώσετε έγκυρο ΑΦΜ, αποστέλλεται στην ΑΑΔΕ για αυτόματη συμπλήρωση επωνυμίας και διεύθυνσης.') }}</p>
+                            @if($registryMode)
+                                <p id="registration-vat-info" class="mt-1 text-sm text-gray-600">{{ __('Πληκτρολογήστε 000000012 για αυτόματη συμπλήρωση δοκιμαστικών στοιχείων, χωρίς κλήση στην ΑΑΔΕ.') }}</p>
                             @else
                                 <p id="registration-vat-info" class="mt-1 text-sm text-gray-600">{{ __('Η αναζήτηση στην ΑΑΔΕ δεν είναι ενεργή. Μπορείτε να συμπληρώσετε τα στοιχεία σας χειροκίνητα.') }}</p>
                             @endif
@@ -198,6 +195,21 @@
                             <input id="company_address" name="company_address" value="{{ old('company_address') }}" maxlength="255" autocomplete="street-address"
                                 class="w-full px-4 py-2.5 rounded-xl border border-obs-line-2">
                             @error('company_address')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label for="activity_code" class="block text-sm font-medium text-gray-700 mb-1.5">{{ __('Κύριος ΚΑΔ (προαιρετικός)') }}</label>
+                                <input id="activity_code" name="activity_code" value="{{ old('activity_code') }}" inputmode="numeric" pattern="[0-9]{2,8}" maxlength="8"
+                                    class="w-full px-4 py-2.5 rounded-xl border border-obs-line-2">
+                                @error('activity_code')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label for="activity" class="block text-sm font-medium text-gray-700 mb-1.5">{{ __('Κύρια δραστηριότητα (προαιρετική)') }}</label>
+                                <input id="activity" name="activity" value="{{ old('activity') }}" maxlength="255"
+                                    class="w-full px-4 py-2.5 rounded-xl border border-obs-line-2">
+                                @error('activity')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                            </div>
                         </div>
 
                         <!-- Email -->

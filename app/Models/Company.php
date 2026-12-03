@@ -19,6 +19,8 @@ class Company extends Model
         'phone',
         'address',
         'vat_number',
+        'activity_code',
+        'activity',
         'settings',
         'is_active',
         'workspace_type',

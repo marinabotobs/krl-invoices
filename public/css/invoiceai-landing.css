@@ -120,6 +120,8 @@
 .invoiceai-landing .step__top {margin-bottom:12px}
 .invoiceai-landing .step__n {color:var(--landing-blue);font-size:19px;background:none;border:0;padding:0}
 .invoiceai-landing .step__ico,.invoiceai-landing .fi {width:37px;height:37px;border-radius:7px;color:var(--landing-blue);background:#e7f1fa;border-color:#dde5ed}
+.invoiceai-landing .step__ico {display:grid;place-items:center;flex:none}
+.invoiceai-landing .step__ico svg {display:block;width:22px;height:22px}
 .invoiceai-landing .step h3,.invoiceai-landing .feat h3 {color:var(--landing-navy);font-weight:750}
 .invoiceai-landing .step p,.invoiceai-landing .feat p {color:var(--landing-copy)}
 .invoiceai-landing #integrations {background:var(--landing-paper)}

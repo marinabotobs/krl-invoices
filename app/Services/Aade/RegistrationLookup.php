@@ -32,7 +32,7 @@ final class RegistrationLookup
         $mode = $this->mode();
         if ($mode === 'demo') {
             return $afm === self::DEMO_AFM
-                ? ['status' => 'found', 'name' => 'Demo · Αλκυόνη Εμπορική', 'address' => 'Δοκιμαστική οδός 1', 'source' => 'demo']
+                ? ['status' => 'found', 'name' => 'Demo · Αλκυόνη Εμπορική', 'address' => 'Δοκιμαστική οδός 1', 'source' => 'demo', 'activity_code' => '62010000', 'activity' => 'Δοκιμαστική ανάπτυξη λογισμικού']
                 : ['status' => 'not_found'];
         }
         if ($mode !== 'aade') {
@@ -75,11 +75,24 @@ final class RegistrationLookup
                 return ['status' => 'inactive'];
             }
 
+            $activity = null;
+            foreach ($xml->xpath('//*[local-name()="firm_act_tab"]/*[local-name()="item"]') ?: [] as $item) {
+                $read = static fn (string $key): string => $get($item, './*[local-name()="'.$key.'"]');
+                if ($read('firm_act_kind') === '1') {
+                    $code = $read('firm_act_code');
+                    $description = $read('firm_act_descr');
+                    if (preg_match('/^[0-9]{2,8}$/D', $code) && $description !== '') {
+                        $activity = ['activity_code' => $code, 'activity' => mb_substr($description, 0, 255)];
+                        break;
+                    }
+                }
+            }
+
             return ['status' => 'found', 'name' => mb_substr($field('onomasia'), 0, 255), 'source' => 'aade',
                 'address' => mb_substr(implode(', ', array_filter([
                     trim($field('postal_address').' '.$field('postal_address_no')),
                     trim($field('postal_zip_code').' '.$field('postal_area_description')),
-                ])), 0, 255)];
+                ])), 0, 255)] + ($activity ?? []);
         } catch (Throwable) {
             // Do not log request/response, credentials or AFM.
             return ['status' => 'unavailable'];
