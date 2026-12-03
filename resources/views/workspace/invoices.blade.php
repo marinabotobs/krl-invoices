@@ -17,7 +17,7 @@
                 @if($directory['query'])<a href="{{ $directory['clear'] }}">Καθαρισμός</a>@endif
             </form>
             @forelse($directory['rows'] as $row)
-                <p><a href="{{ $row['url'] }}">{{ $row['issuer'] }} {{ $row['number'] }}</a> · {{ $row['uploaded'] }} · {{ $row['amount'] ?? '—' }} · {{ ['order'=>'Επιβεβαίωση παραγγελίας','review'=>'Χρειάζεται έλεγχο','uploaded'=>'Ανέβηκε','analyzed'=>'Αναλύθηκε'][$row['state']] }} @if($row['erp']) · {{ ['sent'=>'Καταχωρήθηκε στο SoftOne','simulation'=>'Προσομοίωση SoftOne','erp-pending'=>'Αποστολή χωρίς επιβεβαίωση','simulation-pending'=>'Εκκρεμεί προσομοίωση'][$row['erp']] }}@endif</p>
+                <p><a href="{{ $row['url'] }}">{{ $row['issuer'] }} {{ $row['number'] }}</a> · {{ $row['uploaded'] }} · {{ $row['amount'] ?? '—' }} · {{ ['credit'=>'Πιστωτικό myDATA','cancelled'=>'Ακυρώθηκε στο myDATA Sandbox','order'=>'Επιβεβαίωση παραγγελίας','review'=>'Χρειάζεται έλεγχο','uploaded'=>'Ανέβηκε','analyzed'=>'Αναλύθηκε'][$row['state']] }} @if($row['erp']) · {{ ['sent'=>'Καταχωρήθηκε στο SoftOne','simulation'=>'Προσομοίωση SoftOne','erp-pending'=>'Αποστολή χωρίς επιβεβαίωση','simulation-pending'=>'Εκκρεμεί προσομοίωση'][$row['erp']] }}@endif</p>
             @empty
                 <p>{{ $directory['query'] ? 'Δεν βρέθηκε αποτέλεσμα.' : 'Δεν υπάρχουν ακόμη παραστατικά.' }}</p>
             @endforelse

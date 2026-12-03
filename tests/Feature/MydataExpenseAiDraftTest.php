@@ -74,6 +74,10 @@ class MydataExpenseAiDraftTest extends TestCase
         $this->get(route('invoices.show', $invoice))->assertOk()->assertSee('data-issuer-region="eu"', false)
             ->assertSee('Ευρωπαϊκή Ένωση')->assertSee('Δεν προτείνεται αυτόματα κατηγορία myDATA.');
         $this->get(route('invoices.index'))->assertOk()->assertSee('issuerRegion', false);
+        $invoice->update(['mydata_sandbox_type' => '5.1']);
+        $this->get(route('invoices.index'))->assertOk()->assertSee('Πιστωτικό myDATA');
+        $invoice->update(['mydata_sandbox_cancelled_at' => now()]);
+        $this->get(route('invoices.index'))->assertOk()->assertSee('Ακυρώθηκε στο myDATA Sandbox');
     }
 
     public function test_unapproved_or_mismatched_invoice_cannot_invoke_the_model(): void
