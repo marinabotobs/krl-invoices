@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Company;
 use App\Models\Invoice;
 use App\Models\SoftoneTransmission;
+use App\Services\SoftoneInvoice;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -89,7 +90,7 @@ class InvoiceCsvExportTest extends TestCase
         $invoice->lineItems()->create(['description' => 'Service', 'quantity' => 1, 'unit_price' => 100, 'line_total' => 100, 'vat_rate' => 24]);
         SoftoneTransmission::create([
             'company_id' => $owner->company_id, 'invoice_id' => $invoice->id, 'user_id' => $owner->id,
-            'fingerprint' => str_repeat('b', 64), 'status' => 'unknown', 'simulated' => false,
+            'fingerprint' => SoftoneInvoice::fingerprint($invoice), 'status' => 'unknown', 'simulated' => false,
         ]);
 
         $rows = $this->cells($this->actingAs($owner)->get(route('invoices.export'))->assertOk());
@@ -97,9 +98,23 @@ class InvoiceCsvExportTest extends TestCase
         $this->assertSame("'\t\u{200B}@Demo; \"quoted\"", $rows[1][1]);
         $this->assertSame("'  +Client", $rows[1][2]);
         $this->assertSame('Αναλύθηκε', $rows[1][5]);
-        $this->assertSame('Αποστολή χωρίς επιβεβαίωση', $rows[1][6]);
+        $this->assertSame('', $rows[1][6]); // The office's ERP record must not leak to a client.
         $this->assertSame('124,00 €', $rows[1][7]);
         $this->assertSame('Σύνολο', $rows[1][8]);
+    }
+
+    public function test_company_export_recognizes_same_invoice_after_reupload(): void
+    {
+        $owner = $this->owner('erp-history', 'business');
+        $original = $this->invoice($owner, ['invoice_number' => 'REUPLOAD-1']);
+        $copy = $this->invoice($owner, ['invoice_number' => 'REUPLOAD-1']);
+        $this->assertSame(SoftoneInvoice::fingerprint($original), SoftoneInvoice::fingerprint($copy));
+        SoftoneTransmission::create([
+            'company_id' => $owner->company_id, 'invoice_id' => null, 'user_id' => $owner->id,
+            'fingerprint' => SoftoneInvoice::fingerprint($original), 'status' => 'unknown', 'simulated' => false,
+        ]);
+        $rows = $this->cells($this->actingAs($owner)->get(route('invoices.export'))->assertOk());
+        $this->assertSame('Αποστολή χωρίς επιβεβαίωση', $rows[1][5]);
     }
 
     public function test_business_cannot_apply_a_client_filter_and_orphan_super_admin_cannot_export(): void

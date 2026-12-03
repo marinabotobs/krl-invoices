@@ -1,15 +1,5 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    @include('partials.seo-head', ['title' => __('landing.title'), 'description' => __('landing.description')])
-    @include('partials.site-assets')
-    @include('partials.invoiceai-assets')
-    <link rel="stylesheet" href="{{ asset('css/invoiceai-landing.css') }}?v={{ @filemtime(public_path('css/invoiceai-landing.css')) ?: '1' }}">
-</head>
-<body class="obs-site invoiceai-v2 invoiceai-landing">
     @php
         $legal = config('legal.company');
         $vatMode = config('legal.pricing.vat_mode');
@@ -19,6 +9,18 @@
         $connectorErps = ['Soft1', 'Pylon', 'Galaxy', 'Prosvasis Go', 'Epsilon Smart'];
         $connectorCtaUrl = lroute('legal.contact');
     @endphp
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    @include('partials.seo-head', ['title' => __('landing.title'), 'description' => __('landing.description')])
+    <script type="application/ld+json">{!! json_encode(\App\Support\PublicSeo::homeGraph(app()->getLocale(), $plans), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) !!}</script>
+    @include('partials.site-assets')
+    @include('partials.invoiceai-assets')
+    <link rel="stylesheet" href="{{ asset('css/invoiceai-landing.css') }}?v={{ @filemtime(public_path('css/invoiceai-landing.css')) ?: '1' }}">
+</head>
+<body class="obs-site invoiceai-v2 invoiceai-landing">
+
 
     @include('partials.site-header', ['onHome' => true])
 

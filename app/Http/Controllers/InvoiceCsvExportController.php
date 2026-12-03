@@ -3,9 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Invoice;
-use App\Models\SoftoneTransmission;
 use App\Services\InvoiceListStatus;
-use App\Services\SoftoneGateway;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -51,9 +49,8 @@ final class InvoiceCsvExportController extends Controller
         }
 
         $showErp = $user->isAdmin();
-        $simulated = SoftoneGateway::demo($companyId);
 
-        return response()->streamDownload(function () use ($query, $company, $companyId, $office, $showErp, $simulated): void {
+        return response()->streamDownload(function () use ($query, $company, $companyId, $office, $showErp): void {
             $output = fopen('php://output', 'wb');
             try {
                 fwrite($output, "\xEF\xBB\xBF"); // UTF-8 BOM for Greek in spreadsheet apps.
@@ -64,10 +61,8 @@ final class InvoiceCsvExportController extends Controller
                 ]);
 
                 // Keyset batches preserve the invoice directory's newest-first order.
-                $query->chunkByIdDesc(200, function ($invoices) use ($output, $company, $companyId, $office, $showErp, $simulated): void {
-                    $transmissions = $showErp ? SoftoneTransmission::query()
-                        ->where('company_id', $companyId)->whereIn('invoice_id', $invoices->modelKeys())
-                        ->where('simulated', $simulated)->orderBy('id')->get()->keyBy('invoice_id') : collect();
+                $query->chunkByIdDesc(200, function ($invoices) use ($output, $company, $companyId, $office, $showErp): void {
+                    $transmissions = $showErp ? InvoiceListStatus::transfers($invoices, $companyId) : collect();
                     $clients = $office ? $company->accountingClients()
                         ->whereIn('id', $invoices->pluck('accounting_client_id')->filter()->unique()->values())
                         ->pluck('name', 'id') : collect();

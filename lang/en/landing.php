@@ -11,8 +11,9 @@ return [
     'proof_nojs' => 'Enable JavaScript for interactive extraction. The static example is available below.',
     'sample_label' => 'Interactive invoice sample',
     'sample_lead' => 'See how an invoice becomes structured data. This sample is synthetic, and no files are sent.',
-    'title' => 'Automated invoice data entry with AI | InvoiceAI',
+    'title' => 'AI Invoice Data Extraction | InvoiceAI',
     'description' => 'Upload PDF, JPG or PNG invoices and get structured data (issuer, VAT number, line items, VAT, totals) extracted by AI, through a web app and a REST API. By OBS Technologies.',
+    'schema_features' => ['Invoice data extraction from PDF, JPG and PNG', 'Review of invoice fields and line items in the web application', 'JSON data through a REST API for businesses', 'Customer directory for accounting firms'],
     'nav_dashboard' => 'Dashboard',
     'nav_login' => 'Log in',
     'nav_register' => 'Sign up',
@@ -80,6 +81,7 @@ return [
     'terms' => 'Terms of Use',
     'faq_title' => 'Frequently asked questions',
     'faqs' => [
+        ['How does an accounting firm use InvoiceAI?', 'Choose Accounting firm at signup. Add your clients, select a client before uploading a document, and review invoices in that client’s own list.'],
         ['Which file formats are supported?', 'PDF, JPG and PNG, up to 10 MB per file. Digital PDFs, scans and photos all work; file quality affects the result.'],
         ['How accurate is the extraction?', 'It depends on the quality and layout of the document. No specific accuracy rate is promised: always check the results, or have your accountant check them, before you use them.'],
         ['Does it connect to my ERP?', 'The REST API returns structured JSON. OBS Technologies can quote and build a custom integration for your ERP. Custom integrations are not included in subscription plans.'],

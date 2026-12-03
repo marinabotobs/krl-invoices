@@ -6,6 +6,7 @@
 @section('workspace')
     @php
         $accountingClient = $invoice->accounting_client_id ? $invoice->accountingClient : null;
+        $recipientCheck = \App\Services\InvoiceListStatus::recipientCheck($invoice);
         $formatAmount = fn ($n) => $invoice->currency ? money_el($n, $invoice->currency) : number_el($n, 2);
         $formatQuantity = fn ($n) => rtrim(rtrim(number_el($n, 4), '0'), ',');
         $hasFile = $invoice->fileDisk() !== null;
@@ -17,7 +18,7 @@
         $observed = $localScan['observed_totals'] ?? [];
         $aiRead = $localScan['ai'] ?? false;
         $observedLines = $localScan['observed_lines'] ?? [];
-        $requiresAttention = $localIncomplete || !$invoice->totals_match;
+        $requiresAttention = $localIncomplete || !$invoice->totals_match || in_array($recipientCheck, ['mismatch', 'unknown'], true);
     @endphp
     <article class="iai-invoice-review" aria-labelledby="invoice-review-title">
         <a class="iai-review-back" href="{{ route('invoices.index', $accountingClient ? ['client' => $accountingClient->id] : []) }}">
@@ -36,7 +37,7 @@
                 @if($original)
                     <a class="iai-work-secondary" href="#review-original">@include('partials.obs-icon', ['name' => 'doc']) Πρωτότυπο</a>
                 @endif
-                @if($orderConfirmation === null && $invoice->lineItems->isNotEmpty())
+                @if($orderConfirmation === null && $recipientCheck !== 'mismatch' && $invoice->lineItems->isNotEmpty())
                     <a class="iai-work-secondary" href="#mydata-expense">Προσχέδιο myDATA</a>
                 @endif
                 @if($softone)
@@ -55,6 +56,11 @@
             @include('partials.obs-icon', ['name' => $requiresAttention ? 'info' : 'review'])
             <div>
                 <strong>{{ $requiresAttention ? 'Χρειάζεται έλεγχος' : 'Σύγκρινε τα στοιχεία με το πρωτότυπο' }}</strong>
+                @if($recipientCheck === 'mismatch')
+                    <p>Το ΑΦΜ λήπτη που διαβάστηκε δεν συμφωνεί με το ΑΦΜ του επιλεγμένου πελάτη. Έλεγξε το πρωτότυπο και τον πελάτη.</p>
+                @elseif($recipientCheck === 'unknown')
+                    <p>Δεν βρέθηκε ΑΦΜ λήπτη για σύγκριση με το ΑΦΜ του πελάτη.</p>
+                @endif
                 @if($aiRead)
                     <p>{{ $localScan['amounts_agree'] ? 'Οι γραμμές και τα σύνολα συμφωνούν αριθμητικά. Επιβεβαίωσε τα στοιχεία στο πρωτότυπο. Η αποστολή στο ERP είναι απενεργοποιημένη για αυτό το αποτέλεσμα.' : 'Οι γραμμές ή τα σύνολα δεν συμφωνούν πλήρως. Έλεγξε το πρωτότυπο. Η αποστολή στο ERP είναι απενεργοποιημένη.' }}</p>
                     @if($localScan['unconfirmed'])<p>Γραμμές που δεν εμφανίζονται επειδή δεν επιβεβαιώθηκαν στο κείμενο: {{ $localScan['unconfirmed'] }}.</p>@endif

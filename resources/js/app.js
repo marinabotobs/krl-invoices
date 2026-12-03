@@ -1,3 +1,4 @@
+import './registration-vat';
 import './bootstrap';
 
 import Alpine from 'alpinejs';

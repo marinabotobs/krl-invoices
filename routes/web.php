@@ -13,9 +13,12 @@ use App\Http\Controllers\InvoiceCsvExportController;
 use App\Http\Controllers\InvoiceWorkspaceController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SoftoneController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\Webhooks\StripeWebhookController;
 use App\Http\Controllers\WhatsAppSettingsController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/sitemap.xml', SitemapController::class)->name('seo.sitemap');
 
 // Public pages: Greek (default) at /, English under /en.
 // Each English route is the Greek route name + ".en" (see lroute() in app/helpers.php).
@@ -73,6 +76,21 @@ Route::middleware('auth')->group(function () {
     Route::get('/api-documentation', function () {
         return view('api-documentation.index');
     })->name('api.documentation');
+
+    Route::get('/api-documentation/openapi.json', function () {
+        return response()->file(base_path('docs/invoiceai.openapi.json'), [
+            'Content-Type' => 'application/json; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    })->name('api.documentation.openapi');
+    Route::get('/api-documentation/markdown', function () {
+        return response()->download(base_path('docs/INVOICEAI_API.md'), 'InvoiceAI-API.md', [
+            'Content-Type' => 'text/markdown; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    })->name('api.documentation.markdown');
 
     // Company settings (for regular users)
     Route::get('/company/settings', [CompanyController::class, 'settings'])->name('company.settings');

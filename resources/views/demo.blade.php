@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>{{ __('landing.sample_label') }} | InvoiceAI</title>
+    @include('partials.seo-head', ['title' => __('landing.sample_label').' | InvoiceAI', 'description' => __('landing.sample_lead')])
     @include('partials.site-assets')
     @include('partials.invoiceai-assets')
 </head>

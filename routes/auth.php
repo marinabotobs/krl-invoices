@@ -8,12 +8,16 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\SubscriptionRegistrationController;
+use App\Http\Controllers\Auth\RegistrationLookupController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
     Route::get('register', [SubscriptionRegistrationController::class, 'create'])
         ->name('register');
+
+    Route::post('register/afm-lookup', [RegistrationLookupController::class, '__invoke'])
+        ->middleware('throttle:4,1')->name('register.afm.lookup');
 
     // Throttled: a free trial account is created directly from this request.
     Route::post('register', [SubscriptionRegistrationController::class, 'store'])

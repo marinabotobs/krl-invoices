@@ -1,0 +1,22 @@
+.iai-api-docs { display: grid; gap: 1.25rem; }
+.iai-api-docs-heading, .iai-api-docs-start, .iai-api-docs-links { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+.iai-api-docs-heading h1 { margin: .35rem 0 .4rem; }
+.iai-api-docs h2 { margin: 0 0 .5rem; }
+.iai-api-docs p { margin: .35rem 0; color: #48566b; }
+.iai-api-docs-start, .iai-api-docs-reference { min-width: 0; background: #fff; padding: clamp(1rem, 3vw, 1.5rem); border: 1px solid #dfe8f3; border-radius: 1rem; }
+.iai-api-docs-start > div:first-child { flex: 1 1 27rem; min-width: 0; }
+.iai-api-docs code { overflow-wrap: anywhere; }
+.iai-api-docs .swagger-ui .wrapper { max-width: none; padding: 0; }
+.iai-api-docs .swagger-ui .information-container, .iai-api-docs .swagger-ui .scheme-container { display: none; }
+.iai-api-docs .swagger-ui .authorization__btn { display: none; }
+.iai-api-docs .swagger-ui .opblock-summary-path { min-width: 0; overflow-wrap: anywhere; }
+.iai-api-docs .swagger-ui section.models { margin: .75rem 0 0; }
+.iai-api-docs .swagger-ui .opblock { box-shadow: none; }
+.iai-api-docs .swagger-ui .opblock-summary { flex-wrap: wrap; row-gap: .35rem; }
+.iai-api-docs .swagger-ui .opblock-summary-description { min-width: 0; overflow-wrap: anywhere; }
+.iai-api-docs .swagger-ui .responses-inner { overflow-x: auto; }
+@media (max-width: 550px) {
+    .iai-api-docs .swagger-ui .opblock-summary-description { flex-basis: 100%; }
+    .iai-api-docs .swagger-ui .opblock-summary-method { min-width: 3.5rem; }
+    .iai-api-docs .swagger-ui .opblock-summary-path { font-size: .8rem; }
+}

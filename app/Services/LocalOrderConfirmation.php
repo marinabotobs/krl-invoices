@@ -24,6 +24,10 @@ final class LocalOrderConfirmation
         $gross = $field('/^\h*Total\h+in\h+EUR\h*\(incl\.\h*VAT\)\h+'.$amount.'\h*$/miu');
         $discount = $field('/^\h*Discount\h+'.$amount.'\h*$/miu');
         $paid = $field('/^\h*(?:Visa|Mastercard|Credit\h+card|Debit\h+card)(?:\h*:\h*[^\r\n]*?)?\h{2,}'.$amount.'\h*$/miu');
+        if ($gross === null) {
+            // A card line has no explicit currency by itself. Do not label it EUR.
+            $paid = $discount = null;
+        }
         $reconciled = $gross !== null && $discount !== null && $paid !== null && $gross - $discount === $paid;
 
         return ['gross' => $gross, 'discount' => $discount, 'paid' => $paid, 'reconciled' => $reconciled];

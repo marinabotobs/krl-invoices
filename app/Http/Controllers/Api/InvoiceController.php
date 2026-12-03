@@ -160,7 +160,7 @@ class InvoiceController extends Controller
         try {
             $extractedData = $extractor->extract($path, Invoice::FILE_DISK);
 
-            $invoice = DB::transaction(function () use ($extractedData, $path, $originalFilename, $request) {
+            $invoice = DB::transaction(function () use ($extractedData, $path, $originalFilename, $request, $company, $trial) {
                 $invoice = Invoice::create([
                     'user_id' => $request->user()->id,
                     'invoice_number' => $extractedData['invoice_number'] ?? null,
@@ -213,15 +213,12 @@ class InvoiceController extends Controller
                     }
                 }
 
+                if ($company && !$request->user()->is_super_admin && !$trial) {
+                    $company->incrementInvoiceUsage();
+                }
+
                 return $invoice;
             });
-
-            $invoice->load(['lineItems', 'discounts', 'otherCharges']);
-
-            // Increment invoice usage for the company (paid plans; a trial slot is already taken)
-            if ($company && !$request->user()->is_super_admin && !$trial) {
-                $company->incrementInvoiceUsage();
-            }
 
             return response()->json([
                 'success' => true,

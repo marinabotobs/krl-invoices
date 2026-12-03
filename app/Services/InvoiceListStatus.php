@@ -4,9 +4,44 @@ namespace App\Services;
 
 use App\Models\Invoice;
 use App\Models\SoftoneTransmission;
+use Illuminate\Support\Collection;
 
 final class InvoiceListStatus
 {
+    public static function transfers(iterable $invoices, int $companyId): Collection
+    {
+        $fingerprints = [];
+        foreach ($invoices as $invoice) {
+            if ($invoice->accounting_client_id === null && (int) $invoice->company_id === $companyId && $companyId > 0) {
+                $fingerprints[$invoice->id] = SoftoneInvoice::fingerprint($invoice);
+            }
+        }
+        if ($fingerprints === []) {
+            return collect();
+        }
+        $records = SoftoneTransmission::query()->where('company_id', $companyId)
+            ->where('simulated', SoftoneGateway::demo($companyId))
+            ->whereIn('fingerprint', array_unique($fingerprints))->orderBy('id')->get()->keyBy('fingerprint');
+
+        return collect($fingerprints)->map(fn (string $fingerprint) => $records->get($fingerprint));
+    }
+
+    /** Comparison only when the firm supplied a Greek VAT ID; nothing is reassigned automatically. */
+    public static function recipientCheck(Invoice $invoice): ?string
+    {
+        $expected = $invoice->accounting_client_id ? $invoice->accountingClient?->vat_number : null;
+        if (! $expected || ! preg_match('/^\d{9}$/D', $expected)) {
+            return null;
+        }
+        $observed = strtoupper(preg_replace('/\s+/u', '', trim((string) $invoice->customer_vat)) ?? '');
+        if ($observed === '') {
+            return 'unknown';
+        }
+        $vat = preg_replace('/^(EL|GR)/', '', $observed);
+
+        return $vat === $expected ? 'match' : 'mismatch';
+    }
+
     public static function forInvoice(Invoice $invoice, ?SoftoneTransmission $transmission): array
     {
         $scan = LocalInvoiceScanner::metadata($invoice->raw_response);
@@ -16,6 +51,7 @@ final class InvoiceListStatus
         }
 
         $state = match (true) {
+            in_array(self::recipientCheck($invoice), ['mismatch', 'unknown'], true) => 'review',
             ($scan['complete'] ?? true) === false => 'review',
             $invoice->lineItems->isEmpty() && $scan === null => 'uploaded',
             ! $invoice->totals_match => 'review',

@@ -145,6 +145,27 @@
                             @enderror
                         </div>
 
+                        @php
+                            $registryMode = app(\App\Services\Aade\RegistrationLookup::class)->mode();
+                        @endphp
+                        <div data-registration-vat @if($registryMode) data-lookup-url="{{ route('register.afm.lookup') }}" @endif>
+                            <label for="vat_number" class="block text-sm font-medium text-gray-700 mb-1.5">{{ __('ΑΦΜ επιχείρησης (προαιρετικό)') }}</label>
+                            <div class="flex flex-wrap gap-2">
+                                <input id="vat_number" name="vat_number" value="{{ old('vat_number') }}" inputmode="numeric" maxlength="24" autocomplete="off" placeholder="000000000"
+                                    class="min-w-[7rem] flex-1 px-4 py-2.5 rounded-xl border border-obs-line-2">
+                                @if($registryMode)<button type="button" data-vat-action class="px-3 py-2 rounded-xl border border-obs-line-2 text-obs-ink font-semibold">{{ __('Συμπλήρωση από ΑΦΜ') }}</button>@endif
+                            </div>
+                            @error('vat_number')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                            @if($registryMode === 'demo')
+                                <p class="mt-1 text-sm text-gray-600">{{ __('Δοκιμαστικά στοιχεία, χωρίς κλήση στην ΑΑΔΕ: 000000012.') }}</p>
+                            @elseif($registryMode === 'aade')
+                                <p class="mt-1 text-sm text-gray-600">{{ __('Με την επιλογή συμπλήρωσης, το ΑΦΜ αποστέλλεται στην ΑΑΔΕ για ανάκτηση στοιχείων επιχείρησης.') }}</p>
+                            @else
+                                <p class="mt-1 text-sm text-gray-600">{{ __('Η αναζήτηση στην ΑΑΔΕ δεν είναι ενεργή. Μπορείτε να συμπληρώσετε τα στοιχεία σας χειροκίνητα.') }}</p>
+                            @endif
+                            <p data-vat-status class="mt-1 text-sm text-obs-ink" role="status" aria-live="polite"></p>
+                        </div>
+
                         <!-- Company & Name Row -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <!-- Company Name -->
@@ -168,6 +189,13 @@
                                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                                 @enderror
                             </div>
+                        </div>
+
+                        <div>
+                            <label for="company_address" class="block text-sm font-medium text-gray-700 mb-1.5">{{ __('Διεύθυνση επιχείρησης (προαιρετική)') }}</label>
+                            <input id="company_address" name="company_address" value="{{ old('company_address') }}" maxlength="255" autocomplete="street-address"
+                                class="w-full px-4 py-2.5 rounded-xl border border-obs-line-2">
+                            @error('company_address')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                         </div>
 
                         <!-- Email -->

@@ -6,7 +6,6 @@ use App\Models\Invoice;
 use App\Models\InvoiceDiscount;
 use App\Models\InvoiceLineItem;
 use App\Models\InvoiceOtherCharge;
-use App\Models\SoftoneTransmission;
 use App\Notifications\WhatsApp\InvoiceProcessed;
 use App\Notifications\WhatsApp\InvoiceFailed;
 use App\Notifications\WhatsApp\UsageWarning;
@@ -44,9 +43,8 @@ class InvoiceController extends Controller
         }
         $invoices = $query->with(['lineItems', 'discounts', 'otherCharges'])->paginate(15)->withQueryString();
         $companyId = (int) $request->user()->company_id;
-        $transmissions = $companyId > 0 && $request->user()->isAdmin() ? SoftoneTransmission::query()
-            ->where('company_id', $companyId)->whereIn('invoice_id', $invoices->pluck('id'))
-            ->where('simulated', SoftoneGateway::demo($companyId))->orderBy('id')->get()->keyBy('invoice_id') : collect();
+        $transmissions = $companyId > 0 && $request->user()->isAdmin()
+            ? InvoiceListStatus::transfers($invoices, $companyId) : collect();
         $rows = $invoices->map(fn (Invoice $invoice) => [
             'id' => $invoice->id, 'issuer' => $invoice->issuer_name ?: 'Χωρίς εκδότη',
             'number' => $invoice->invoice_number, 'date' => $invoice->invoice_date?->format('d/m/Y'),
@@ -199,7 +197,7 @@ class InvoiceController extends Controller
                     $extractedData = $extractor->extract($path, Invoice::FILE_DISK);
                 }
 
-                $invoice = DB::transaction(function () use ($extractedData, $path, $originalFilename, $request, $client) {
+                $invoice = DB::transaction(function () use ($extractedData, $path, $originalFilename, $request, $client, $company, $unlimitedPreview, $trial) {
                     $invoice = Invoice::create([
                         'user_id' => $request->user()->id,
                         'accounting_client_id' => $client?->id,
@@ -253,6 +251,10 @@ class InvoiceController extends Controller
                         }
                     }
 
+                    if ($company && !$unlimitedPreview && !$request->user()->is_super_admin && !$trial) {
+                        $company->incrementInvoiceUsage();
+                    }
+
                     return $invoice;
                 });
 
@@ -268,11 +270,12 @@ class InvoiceController extends Controller
                     Log::warning('WhatsApp notification failed for processed invoice', ['exception' => get_class($e), 'invoice_id' => $invoice->id]);
                 }
 
-                // Increment invoice usage for the company (paid plans; a trial slot is already taken)
-                if ($company && !$unlimitedPreview && !$request->user()->is_super_admin && !$trial) {
-                    $company->incrementInvoiceUsage();
-                    if (! $demo) {
+                // A notification failure after commit must not remove the persisted original.
+                if (! $demo && $company && !$unlimitedPreview && !$request->user()->is_super_admin && !$trial) {
+                    try {
                         $this->checkUsageWarning($request->user(), $company);
+                    } catch (Exception $e) {
+                        Log::warning('Invoice usage notification failed', ['exception' => get_class($e)]);
                     }
                 }
 

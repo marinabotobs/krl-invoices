@@ -125,7 +125,7 @@ class SoftoneController extends Controller
         }
         $demo = SoftoneGateway::demo($company);
         $connection = $this->connection($company);
-        $history = SoftoneTransmission::where('company_id', $company)->where('simulated', $demo)
+        $history = $invoice->accounting_client_id !== null ? null : SoftoneTransmission::where('company_id', $company)->where('simulated', $demo)
             ->where('fingerprint', SoftoneInvoice::fingerprint($invoice))->first();
         $blocker = match (true) {
             $history !== null => null,

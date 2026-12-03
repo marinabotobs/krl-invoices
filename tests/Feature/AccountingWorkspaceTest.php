@@ -64,4 +64,19 @@ class AccountingWorkspaceTest extends TestCase
         $this->get('/accounting/clients?q=000000099')->assertOk()->assertSee('Zed Synthetic')->assertDontSee('Fixtures 01');
         $this->get('/accounting/clients?q=Zed')->assertOk()->assertSee('Zed Synthetic');
     }
+    public function test_wrong_recipient_is_flagged_and_cannot_open_an_expense_draft(): void
+    {
+        $company = $this->office('Recipient Office');
+        $client = $company->accountingClients()->create(['name' => 'Recipient Client', 'vat_number' => '000000123']);
+        $user = User::factory()->create(['company_id' => $company->id, 'role' => 'owner']);
+        $invoice = Invoice::create(['company_id' => $company->id, 'user_id' => $user->id, 'accounting_client_id' => $client->id,
+            'issuer_name' => 'Fixture supplier', 'customer_vat' => 'EL000000999', 'grand_total' => '100', 'file_path' => 'fixture.pdf']);
+        $invoice->lineItems()->create(['description' => 'Service', 'quantity' => 1, 'unit_price' => 100, 'line_total' => 100]);
+        $this->actingAs($user)->get('/invoices?client='.$client->id)->assertOk()->assertSee('Χρειάζεται έλεγχο');
+        $this->get('/invoices/'.$invoice->id)->assertOk()
+            ->assertSee('Το ΑΦΜ λήπτη που διαβάστηκε δεν συμφωνεί')
+            ->assertDontSee('data-invoiceai-mydata-expense', false);
+        $invoice->update(['customer_vat' => 'EL000000123']);
+        $this->get('/invoices/'.$invoice->id)->assertOk()->assertSee('data-invoiceai-mydata-expense', false);
+    }
 }

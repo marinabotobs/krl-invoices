@@ -10,6 +10,8 @@
     </header>
     @if(($orderConfirmation ?? null) !== null)
         <p class="iai-review-empty">Δεν είναι διαθέσιμο για επιβεβαίωση παραγγελίας. Χρειάζεται το αντίστοιχο τιμολόγιο.</p>
+    @elseif(($recipientCheck ?? null) === 'mismatch')
+        <p class="iai-review-empty">Το ΑΦΜ λήπτη δεν συμφωνεί με τον πελάτη. Δεν ανοίγει προσχέδιο εξόδου μέχρι να διορθωθεί η αντιστοίχιση του παραστατικού.</p>
     @elseif($invoice->lineItems->isEmpty())
         <p class="iai-review-empty">Δεν υπάρχουν αναγνωρισμένες γραμμές στο παραστατικό για να προετοιμαστεί χαρακτηρισμός.</p>
     @else
