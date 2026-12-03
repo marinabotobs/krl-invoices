@@ -39,6 +39,17 @@ class LocalInvoiceAiTest extends TestCase
         $this->assertFalse($result['complete']);
     }
 
+    public function test_explicit_three_amount_columns_resolve_wrong_model_amount(): void
+    {
+        [$source, $model] = $this->fixture();
+        $source = str_replace("Hosting plan €1,234.50", "Service  Total (excl. VAT)  Tax  Total\nHosting plan €1,234.50 €0.00 €1,234.50", $source);
+        $model['lines'][0]['line_total'] = 3.50;
+        $result = LocalInvoiceAi::normalize($model, $source);
+
+        $this->assertSame(1234.5, $result['line_items'][0]['line_total']);
+        $this->assertTrue($result['amounts_agree']);
+    }
+
     public function test_unseen_values_and_duplicate_totals_do_not_pass_reconciliation(): void
     {
         [$source, $model] = $this->fixture();

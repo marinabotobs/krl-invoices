@@ -79,6 +79,20 @@ PROMPT;
             ? (float) $value : null;
     }
 
+    private static function printedCents(string $text): array
+    {
+        $values = [];
+        preg_match_all('/(?<![\p{L}\d.,])[-−+]?(?:\d{1,3}(?:[., \x{00a0}]\d{3})+|\d+)[.,]\d{2}(?![\d.,])/u', $text, $matches);
+        foreach ($matches[0] as $token) {
+            $digits = preg_replace('/\D/', '', $token);
+            if (strlen($digits) < 11) {
+                $values[] = (int) $digits * (str_starts_with($token, '-') || str_starts_with($token, '−') ? -1 : 1);
+            }
+        }
+
+        return $values;
+    }
+
     public static function normalize(mixed $model, string $text): ?array
     {
         if (! is_array($model) || ! is_array($model['lines'] ?? null) || count($model['lines']) > 100
@@ -94,15 +108,9 @@ PROMPT;
         };
 
         // Require currency amounts to exist literally somewhere in the document (both common locale formats).
-        $seen = [];
-        preg_match_all('/(?<![\p{L}\d.,])[-−+]?(?:\d{1,3}(?:[., \x{00a0}]\d{3})+|\d+)[.,]\d{2}(?![\d.,])/u', $text, $matches);
-        foreach ($matches[0] as $token) {
-            // After stripping separators the trailing 2 digits are exactly the cents.
-            $digits = preg_replace('/\D/', '', $token);
-            if (strlen($digits) < 11) {
-                $seen[(int) $digits * (str_starts_with($token, '-') || str_starts_with($token, '−') ? -1 : 1)] = true;
-            }
-        }
+        $seen = array_fill_keys(self::printedCents($text), true);
+        $sourceRows = preg_split('/\R/u', $text) ?: [];
+        $hasNetTaxGrossColumns = preg_match('/Total\h*\(excl\.\h*VAT\)\h+Tax\h+Total\h*$/mi', $text) === 1;
         $amount = static function (mixed $value) use ($seen): ?float {
             $value = self::number($value);
             return $value !== null && isset($seen[SoftoneInvoice::cents($value)]) ? $value : null;
@@ -110,8 +118,29 @@ PROMPT;
         $lines = [];
         $unconfirmed = 0;
         foreach ($model['lines'] as $row) {
-            if (! is_array($row) || ($description = $ground($row['description'] ?? null)) === null
-                || ($lineTotal = $amount($row['line_total'] ?? null)) === null) {
+            if (! is_array($row) || ($description = $ground($row['description'] ?? null)) === null) {
+                $unconfirmed++;
+                continue;
+            }
+            $lineTotal = $amount($row['line_total'] ?? null);
+            // Cross-check a three-column net/tax/gross row if the exact label starts one physical row.
+            // Zero tax with identical first/last values makes the amount unambiguous in that layout.
+            if ($hasNetTaxGrossColumns) {
+                $candidates = [];
+                foreach ($sourceRows as $sourceRow) {
+                    if (! str_starts_with($normalize($sourceRow).' ', $normalize($description).' ')) {
+                        continue;
+                    }
+                    $rowAmounts = self::printedCents($sourceRow);
+                    if (count($rowAmounts) === 3 && $rowAmounts[1] === 0 && $rowAmounts[0] === $rowAmounts[2]) {
+                        $candidates[$rowAmounts[0]] = true;
+                    }
+                }
+                if (count($candidates) === 1) {
+                    $lineTotal = array_key_first($candidates) / 100;
+                }
+            }
+            if ($lineTotal === null) {
                 $unconfirmed++;
                 continue;
             }
