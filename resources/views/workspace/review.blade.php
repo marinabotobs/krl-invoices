@@ -14,6 +14,8 @@
         $qrCount = count($localScan['qr'] ?? []);
         $lineCount = $invoice->lineItems->count();
         $observed = $localScan['observed_totals'] ?? [];
+        $aiRead = $localScan['ai'] ?? false;
+        $observedLines = $localScan['observed_lines'] ?? [];
         $requiresAttention = $localIncomplete || !$invoice->totals_match;
     @endphp
     <article class="iai-invoice-review" aria-labelledby="invoice-review-title">
@@ -39,10 +41,14 @@
             @include('partials.obs-icon', ['name' => $requiresAttention ? 'info' : 'review'])
             <div>
                 <strong>{{ $requiresAttention ? 'Χρειάζεται έλεγχος' : 'Σύγκρινε τα στοιχεία με το πρωτότυπο' }}</strong>
-                @if($localIncomplete)
+                @if($aiRead)
+                    <p>{{ $localScan['amounts_agree'] ? 'Οι γραμμές και τα σύνολα συμφωνούν αριθμητικά. Επιβεβαίωσε τα στοιχεία στο πρωτότυπο. Η αποστολή στο ERP είναι απενεργοποιημένη για αυτό το αποτέλεσμα.' : 'Οι γραμμές ή τα σύνολα δεν συμφωνούν πλήρως. Έλεγξε το πρωτότυπο. Η αποστολή στο ERP είναι απενεργοποιημένη.' }}</p>
+                    @if($localScan['unconfirmed'])<p>Γραμμές που δεν εμφανίζονται επειδή δεν επιβεβαιώθηκαν στο κείμενο: {{ $localScan['unconfirmed'] }}.</p>@endif
+                    @if($localScan['reverse_charge'])<p><strong>Ένδειξη reverse charge.</strong> Απαιτείται έλεγχος του φορολογικού χειρισμού.</p>@endif
+                @elseif($localIncomplete)
                     <p>Ορισμένα πεδία δεν αναγνωρίστηκαν. Μην χρησιμοποιήσεις μη επιβεβαιωμένα ποσά ή πεδία.</p>
                 @endif
-                @if(!$invoice->totals_match && !in_array(false, $observed, true))
+                @if(!$aiRead && !$invoice->totals_match && !in_array(false, $observed, true))
                     <p>Τα υπολογισμένα σύνολα δεν συμφωνούν. Έλεγξε τις γραμμές, τον ΦΠΑ, τις εκπτώσεις και τις λοιπές χρεώσεις.</p>
                 @elseif(!$requiresAttention)
                     <p>Η εμφάνιση των εξαγόμενων πεδίων δεν αποτελεί επιβεβαίωση του παραστατικού.</p>
@@ -58,7 +64,7 @@
                         <p>{{ $lineCount }} {{ $lineCount === 1 ? 'γραμμή' : 'γραμμές' }}</p>
                     </div>
                     @if($localScan)
-                        <span class="iai-review-tag">Τοπικά · {{ $localScan['source'] === 'pdf_text' ? 'Κείμενο PDF' : 'OCR' }}</span>
+                        <span class="iai-review-tag">Τοπικά · {{ $aiRead ? 'AI' : ($localScan['source'] === 'pdf_text' ? 'Κείμενο PDF' : 'OCR') }}</span>
                     @endif
                 </header>
 
@@ -89,8 +95,8 @@
                             @foreach($invoice->lineItems as $item)
                                 <tr role="row">
                                     <th scope="row" role="rowheader">{{ $item->description }}</th>
-                                    <td role="cell"><span aria-hidden="true">Ποσότητα</span>{{ $formatQuantity($item->quantity) }}</td>
-                                    <td role="cell"><span aria-hidden="true">Τιμή μονάδας</span>{{ $formatAmount($item->unit_price) }}</td>
+                                    <td role="cell"><span aria-hidden="true">Ποσότητα</span>{{ ($observedLines[$loop->index]['quantity'] ?? true) ? $formatQuantity($item->quantity) : '—' }}</td>
+                                    <td role="cell"><span aria-hidden="true">Τιμή μονάδας</span>{{ ($observedLines[$loop->index]['unit_price'] ?? true) ? $formatAmount($item->unit_price) : '—' }}</td>
                                     <td role="cell"><span aria-hidden="true">ΦΠΑ</span>{{ $item->vat_rate === null ? '—' : $formatQuantity($item->vat_rate).'%' }}</td>
                                     <td role="cell"><span aria-hidden="true">Σύνολο</span><strong>{{ $formatAmount($item->line_total) }}</strong></td>
                                 </tr>

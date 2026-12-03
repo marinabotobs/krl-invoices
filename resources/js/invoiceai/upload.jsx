@@ -73,6 +73,6 @@ export default function UploadPicker({mode}) {
             </button>
             <span>{single ? 'Δεν γίνεται αυτόματη αποστολή στο SoftOne.' : 'Έλεγξε τα στοιχεία πριν τα χρησιμοποιήσεις.'}</span>
         </div>
-        {busy && <p role="status" className="iai-upload-busy">Γίνεται ανάγνωση του αρχείου. Μην κλείσεις αυτή τη σελίδα.</p>}
+        {busy && <p role="status" className="iai-upload-busy">Γίνεται ανάγνωση του αρχείου. Για άγνωστες μορφές μπορεί να χρειαστεί περισσότερο.</p>}
     </div>;
 }
