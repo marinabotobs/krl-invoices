@@ -7,8 +7,9 @@
     @include('partials.seo-head', ['title' => __('landing.title'), 'description' => __('landing.description')])
     @include('partials.site-assets')
     @include('partials.invoiceai-assets')
+    <link rel="stylesheet" href="{{ asset('css/invoiceai-landing.css') }}?v={{ @filemtime(public_path('css/invoiceai-landing.css')) ?: '1' }}">
 </head>
-<body class="obs-site invoiceai-v2">
+<body class="obs-site invoiceai-v2 invoiceai-landing">
     @php
         $legal = config('legal.company');
         $vatMode = config('legal.pricing.vat_mode');
@@ -26,24 +27,24 @@
         <section class="hero" aria-labelledby="hero-title">
             <div class="wrap-wide hero-top">
                 <div class="hero-copy">
-                    <span class="pill-ai">{{ __('landing.kicker') }}</span>
                     <h1 id="hero-title">{!! __('landing.hero_title') !!}</h1>
                     <p class="lede">{{ __('landing.hero_text') }}</p>
+                    <div class="cta-row">
+                        <a href="{{ lroute('demo') }}" class="btn btn-ai btn-lg">{{ __('landing.sample_cta') }} <span class="arr" aria-hidden="true">@include('partials.obs-icon', ['name' => 'arrow'])</span></a>
+                        <a href="#pricing" class="iai-landing-text-link">{{ __('landing.cta_plans') }}</a>
+                    </div>
                     <ul class="hero-bullets">
-                        @foreach(['chip_formats', 'chip_api', 'chip_monthly'] as $chip)
+                        @foreach(['chip_formats', 'chip_api'] as $chip)
                             <li><span class="tick">@include('partials.obs-icon', ['name' => 'tick'])</span> {{ __('landing.'.$chip) }}</li>
                         @endforeach
                     </ul>
-                    <div class="cta-row">
-                        <a href="{{ lroute('demo') }}" class="btn btn-ai btn-lg">{{ __('landing.sample_cta') }} <span class="arr" aria-hidden="true">→</span></a>
-                        <a href="#pricing" class="btn btn-ghost btn-lg">{{ __('landing.cta_plans') }}</a>
-                    </div>
                 </div>
 
                 <aside class="invoiceai-visual" aria-label="{{ __('landing.sample_label') }}">
                     <div data-invoiceai-demo data-locale="{{ app()->getLocale() }}">
-                        <a class="btn btn-ghost" href="{{ lroute('demo') }}">{{ __('landing.sample_cta') }}</a>
+                        @include('partials.invoiceai-static-sample')
                     </div>
+                    <p class="iai-proof-caption">{{ __('landing.proof_caption') }}</p>
                 </aside>
             </div>
         </section>
@@ -51,14 +52,14 @@
         {{-- ===================== HOW IT WORKS ===================== --}}
         <section id="how-it-works" class="band" aria-labelledby="how-title">
             <div class="wrap-wide">
-                <div class="sec-head reveal">
-                    <span class="eyebrow" aria-hidden="true">01</span>
+                <div class="sec-head">
+
                     <h2 id="how-title" class="h-xl">{{ __('landing.how_title') }}</h2>
                     <p class="lede muted">{{ __('landing.how_sub') }}</p>
                 </div>
                 <ol class="steps">
                     @foreach([1 => 'upload', 2 => 'cpu', 3 => 'review'] as $n => $icon)
-                        <li class="step reveal" style="--d:{{ ($n - 1) * 70 }}ms">
+                        <li class="step">
                             <div class="step__top">
                                 <span class="step__n" aria-hidden="true">{{ str_pad($n, 2, '0', STR_PAD_LEFT) }}</span>
                                 <span class="step__ico">@include('partials.obs-icon', ['name' => $icon])</span>
@@ -74,29 +75,29 @@
         {{-- ===================== INTEGRATIONS (REST API + paid ERP connector add-on) ===================== --}}
         <section id="integrations" class="band soft" aria-labelledby="int-title">
             <div class="wrap-wide">
-                <div class="sec-head reveal">
-                    <span class="eyebrow" aria-hidden="true">02</span>
+                <div class="sec-head">
+
                     <h2 id="int-title" class="h-xl">{{ __('landing.int_title') }}</h2>
                     <p class="lede muted">{{ __('landing.int_sub') }}</p>
                 </div>
                 <div class="iai-int">
-                    <div class="card reveal">
+                    <div class="card">
                         <ul class="iai-int__list">
                             <li><span class="ico">@include('partials.obs-icon', ['name' => 'code'])</span><span>{{ __('landing.int_1') }}</span></li>
                             <li><span class="ico">@include('partials.obs-icon', ['name' => 'db'])</span><span>{{ __('landing.int_2') }}</span></li>
                             <li><span class="ico">@include('partials.obs-icon', ['name' => 'mail'])</span><span>{{ __('landing.int_3') }} <a href="mailto:{{ $legal['info_email'] }}">{{ $legal['info_email'] }}</a>.</span></li>
                         </ul>
                     </div>
-                    <div class="iai-addon reveal" style="--d:80ms" data-connector-addon>
+                    <div class="iai-addon" data-connector-addon>
                         <span class="iai-addon__tag">{{ __('landing.addon_tag') }}</span>
-                        <p class="iai-addon__title">{{ __('landing.addon_title') }}</p>
+                        <h3 class="iai-addon__title">{{ __('landing.addon_title') }}</h3>
                         <ul class="iai-addon__erps" aria-label="ERP">
                             @foreach($connectorErps as $erp)
                                 <li>{{ $erp }}</li>
                             @endforeach
                         </ul>
                         <p class="iai-addon__text">{{ __('landing.addon_text') }}</p>
-                        <a href="{{ $connectorCtaUrl }}" class="btn btn-light" data-connector-cta>{{ __('landing.addon_cta') }} <span class="arr" aria-hidden="true">→</span></a>
+                        <a href="{{ $connectorCtaUrl }}" class="btn btn-light" data-connector-cta>{{ __('landing.addon_cta') }} <span class="arr" aria-hidden="true">@include('partials.obs-icon', ['name' => 'arrow'])</span></a>
                     </div>
                 </div>
             </div>
@@ -105,20 +106,20 @@
         {{-- ===================== FEATURES ===================== --}}
         <section id="features" class="band" aria-labelledby="feat-title">
             <div class="wrap-wide">
-                <div class="sec-head reveal">
-                    <span class="eyebrow" aria-hidden="true">03</span>
+                <div class="sec-head">
+
                     <h2 id="feat-title" class="h-xl">{{ __('landing.feat_title') }}</h2>
                     <p class="lede muted">{{ __('landing.feat_sub') }}</p>
                 </div>
-                <div class="feat-grid">
+                <ul class="feat-grid">
                     @foreach([1 => 'sparkle', 2 => 'table', 3 => 'code', 4 => 'layers', 5 => 'building', 6 => 'chart'] as $n => $icon)
-                        <div class="feat reveal" style="--d:{{ (($n - 1) % 3) * 60 }}ms">
+                        <li class="feat">
                             <span class="fi">@include('partials.obs-icon', ['name' => $icon])</span>
                             <h3>{{ __('landing.f'.$n.'_t') }}</h3>
                             <p>{{ __('landing.f'.$n.'_d') }}</p>
-                        </div>
+                        </li>
                     @endforeach
-                </div>
+                </ul>
                 <p class="iai-note">@include('partials.obs-icon', ['name' => 'info']) <span>{{ __('landing.disclaimer') }}</span></p>
             </div>
         </section>
@@ -126,15 +127,15 @@
         {{-- ===================== PRICING ===================== --}}
         <section id="pricing" class="band soft" aria-labelledby="pricing-title">
             <div class="wrap-wide">
-                <div class="sec-head center reveal">
-                    <span class="eyebrow" aria-hidden="true">04</span>
+                <div class="sec-head center">
+
                     <h2 id="pricing-title" class="h-xl">{{ __('landing.pricing_title') }}</h2>
                     <p class="lede muted">{{ __('landing.pricing_sub') }}</p>
                 </div>
 
                 <ul class="iai-plans">
                     @foreach($plans as $plan)
-                        <li class="iai-plan {{ $plan->isProfessional() ? 'iai-plan--featured' : '' }} reveal" style="--d:{{ $loop->index * 60 }}ms" data-plan="{{ $plan->slug }}">
+                        <li class="iai-plan {{ $plan->isProfessional() ? 'iai-plan--featured' : '' }}" data-plan="{{ $plan->slug }}">
                             @if($plan->isProfessional())
                                 <span class="iai-plan__badge">{{ __('landing.badge') }}</span>
                             @endif
@@ -171,10 +172,10 @@
         </section>
 
         {{-- ===================== FAQ (native details/summary: works without JavaScript) ===================== --}}
-        <section id="faq" class="band" aria-labelledby="faq-title">
+        <section id="faq" class="band iai-faq-section" aria-labelledby="faq-title">
             <div class="wrap-wide">
-                <div class="sec-head center reveal">
-                    <span class="eyebrow" aria-hidden="true">05</span>
+                <div class="sec-head center">
+
                     <h2 id="faq-title" class="h-xl">{{ __('landing.faq_title') }}</h2>
                 </div>
                 <div class="faq-list">
@@ -195,7 +196,7 @@
                 <h2 id="final-title">{{ __('landing.final_title') }}</h2>
                 <p>{{ __('landing.final_text') }}</p>
                 <div class="cta-row">
-                    <a href="{{ route('register') }}" class="btn btn-ai btn-lg">{{ __('landing.final_cta') }} <span class="arr" aria-hidden="true">→</span></a>
+                    <a href="{{ route('register') }}" class="btn btn-ai btn-lg">{{ __('landing.final_cta') }} <span class="arr" aria-hidden="true">@include('partials.obs-icon', ['name' => 'arrow'])</span></a>
                 </div>
                 <p class="final-q">{{ __('landing.final_q') }} <a href="mailto:{{ $legal['info_email'] }}">{{ $legal['info_email'] }}</a></p>
             </div>
@@ -204,6 +205,5 @@
 
     @include('partials.site-footer', ['onHome' => true])
 
-    @include('partials.site-scripts')
 </body>
 </html>

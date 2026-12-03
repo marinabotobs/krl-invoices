@@ -18,7 +18,8 @@
             <p>{{ __('landing.sample_lead') }}</p>
         </div>
         <div data-invoiceai-demo data-locale="{{ app()->getLocale() }}" data-expanded="true">
-            <noscript>{{ app()->getLocale() === 'el' ? 'Το διαδραστικό δείγμα χρειάζεται JavaScript.' : 'The interactive sample needs JavaScript.' }}</noscript>
+            <noscript><p>{{ __('landing.proof_nojs') }}</p></noscript>
+            @include('partials.invoiceai-static-sample')
         </div>
     </main>
     @include('partials.site-footer')

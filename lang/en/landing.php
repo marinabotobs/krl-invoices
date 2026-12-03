@@ -1,7 +1,14 @@
 <?php
 
 return [
-    'sample_cta' => 'Try the demo',
+    'sample_cta' => 'See the demo',
+    'proof_caption' => 'Sample with synthetic data. Switch to JSON without uploading a file.',
+    'proof_document' => 'Sample invoice',
+    'proof_issuer' => 'Issuer',
+    'proof_net' => 'Net amount',
+    'proof_vat' => 'VAT',
+    'proof_total' => 'Total',
+    'proof_nojs' => 'Enable JavaScript for interactive extraction. The static example is available below.',
     'sample_label' => 'Interactive invoice sample',
     'sample_lead' => 'See how an invoice becomes structured data. This sample is synthetic, and no files are sent.',
     'title' => 'Automated invoice data entry with AI | InvoiceAI',
