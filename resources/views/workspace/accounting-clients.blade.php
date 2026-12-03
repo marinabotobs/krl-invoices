@@ -7,6 +7,8 @@
                 'id' => $client->id, 'name' => $client->name, 'vat' => $client->vat_number, 'count' => $client->invoices_count,
                 'mydata' => (\App\Services\Aade\MydataSandboxReader::clientAvailable('sandbox') || \App\Services\Aade\MydataSandboxReader::clientAvailable('production')) && $canAdd && \Illuminate\Support\Facades\Route::has('accounting.clients.mydata')
                     ? route('accounting.clients.mydata', ['client' => $client->id]) : null,
+                'pdfBatch' => $canAdd && \App\Services\PdfInvoiceBatchProcessor::available((int) auth()->user()->company_id)
+                    ? route('accounting.clients.pdf-batches.index', $client->id) : null,
                 'upload' => route('invoices.create', ['client' => $client->id]), 'documents' => route('invoices.index', ['client' => $client->id]),
             ])->all(),
             'total' => $clientCount, 'matched' => $clients->total(), 'page' => $clients->currentPage(),

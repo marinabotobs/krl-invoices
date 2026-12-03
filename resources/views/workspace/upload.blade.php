@@ -9,6 +9,9 @@
         <a class="iai-work-link" href="{{ $client ? route('invoices.index', ['client' => $client->id]) : route('invoices.index') }}">← {{ $client ? 'Παραστατικά πελάτη' : 'Όλα τα τιμολόγια' }}</a>
         <span class="iai-eyecap">{{ $localScanning ? 'Τοπική ανάγνωση' : ($usesSyntheticSample ? 'Προσομοίωση' : 'Νέο παραστατικό') }}</span>
         <h1>Ανάλυση τιμολογίου</h1>
+        @if($client && auth()->user()->isAdmin() && \App\Services\PdfInvoiceBatchProcessor::available((int) $client->company_id))
+            <p><a class="iai-work-secondary" href="{{ route('accounting.clients.pdf-batches.index', $client->id) }}">Μαζικό PDF τιμολογίων</a></p>
+        @endif
         @if($client)<p><strong>Πελάτης: {{ $client->name }}</strong> · <a href="{{ route('accounting.clients.index') }}">Αλλαγή πελάτη</a></p>@endif
         <p>Ανέβασε το αρχείο, έλεγξε τις γραμμές και αποφάσισε αν θα το στείλεις στο ERP.</p>
     </header>

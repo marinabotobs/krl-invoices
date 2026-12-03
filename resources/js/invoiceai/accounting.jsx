@@ -71,7 +71,7 @@ function AccountingOffice({ data }) {
                     <th scope="row"><a className="iai-office-client" href={row.documents}><span aria-hidden="true">{initials(row.name) || '•'}</span><strong>{row.name}</strong></a></th>
                     <td role="cell"><span className="iai-office-mobile">ΑΦΜ</span><span className="iai-office-number">{row.vat || '—'}</span></td>
                     <td role="cell"><span className="iai-office-mobile">Παραστατικά</span><a className="iai-office-documents" href={row.documents} aria-label={'Παραστατικά: ' + row.name}><FileText size={15} aria-hidden="true"/>{number.format(row.count)}</a></td>
-                    <td role="cell"><div className="iai-office-client-actions"><a className="iai-work-secondary iai-office-upload" href={row.upload} aria-label={'Ανέβασμα για ' + row.name}><Upload size={15} aria-hidden="true"/>Ανέβασμα</a>{row.mydata&&<a className="iai-work-secondary" aria-label={'myDATA Sandbox για ' + row.name} href={row.mydata}>myDATA</a>}</div></td>
+                    <td role="cell"><div className="iai-office-client-actions"><a className="iai-work-secondary iai-office-upload" href={row.upload} aria-label={'Ανέβασμα για ' + row.name}><Upload size={15} aria-hidden="true"/>Ανέβασμα</a>{row.pdfBatch&&<a className="iai-work-secondary" aria-label={'Μαζικό PDF για ' + row.name} href={row.pdfBatch}>Μαζικό PDF</a>}{row.mydata&&<a className="iai-work-secondary" aria-label={'myDATA Sandbox για ' + row.name} href={row.mydata}>myDATA</a>}</div></td>
                 </tr>)}</tbody>
             </table> : <div className="iai-office-empty">
                 <Building2 size={25} aria-hidden="true"/>

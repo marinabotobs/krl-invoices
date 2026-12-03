@@ -65,6 +65,16 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/accounting/mydata/preview', \App\Http\Controllers\MydataIncomingPreviewController::class)->name('accounting.mydata.preview');
 
+    Route::prefix('/accounting/clients/{client}/pdf-batches')->name('accounting.clients.pdf-batches.')->controller(\App\Http\Controllers\InvoicePdfBatchController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('throttle:5,1')->name('store');
+        Route::get('/{batch}', 'show')->name('show');
+        Route::get('/{batch}/status', 'status')->middleware('throttle:40,1')->name('status');
+        Route::post('/{batch}/confirm', 'confirm')->middleware('throttle:5,1')->name('confirm');
+        Route::get('/{batch}/file/{part?}', 'download')->name('download');
+        Route::delete('/{batch}', 'destroy')->name('destroy');
+    });
+
     // Invoice routes
     Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
     Route::get('/invoices/create', [InvoiceController::class, 'create'])->name('invoices.create');
