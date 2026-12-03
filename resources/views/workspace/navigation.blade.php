@@ -23,6 +23,7 @@
     ];
     if ($user->is_super_admin) {
         $groups[] = ['name'=>'Διαχείριση', 'items'=>[
+            ['admin.dashboard', 'Επισκόπηση διαχείρισης', 'home', ['admin.dashboard']],
             ['admin.companies.index', 'Εταιρείες', 'building', ['admin.companies.*']],
             ['admin.users.index', 'Χρήστες', 'user', ['admin.users.*']],
             ['admin.stripe.setup', 'Ρυθμίσεις Stripe', 'card', ['admin.stripe.*']],

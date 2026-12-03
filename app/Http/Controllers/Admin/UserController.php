@@ -16,36 +16,26 @@ class UserController extends Controller
      */
     public function index(Request $request)
     {
+        $filters = $request->validate([
+            'company_id' => ['nullable', 'integer', 'min:1'],
+            'role' => ['nullable', 'in:owner,admin,member'],
+            'is_super_admin' => ['nullable', 'in:0,1'],
+            'search' => ['nullable', 'string', 'max:160'],
+        ]);
         $query = User::with('company');
-
-        // Filter by company
-        if ($request->filled('company_id')) {
-            $query->where('company_id', $request->company_id);
+        foreach (['company_id', 'role', 'is_super_admin'] as $name) {
+            if (isset($filters[$name])) {
+                $query->where($name, $filters[$name]);
+            }
         }
-
-        // Filter by role
-        if ($request->filled('role')) {
-            $query->where('role', $request->role);
+        if (($search = trim($filters['search'] ?? '')) !== '') {
+            $query->where(fn ($matches) => $matches->whereLike('name', '%'.$search.'%')
+                ->orWhereLike('email', '%'.$search.'%'));
         }
+        $users = $query->orderBy('name')->orderBy('id')->paginate(20)->withQueryString();
+        $companies = Company::orderBy('name')->get(['id', 'name']);
 
-        // Filter by super admin
-        if ($request->filled('is_super_admin')) {
-            $query->where('is_super_admin', $request->is_super_admin);
-        }
-
-        // Search by name or email
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
-            });
-        }
-
-        $users = $query->orderBy('name')->paginate(20);
-        $companies = Company::orderBy('name')->get();
-
-        return view('admin.users.index', compact('users', 'companies'));
+        return view('admin.users.index', compact('users', 'companies', 'filters'));
     }
 
     /**

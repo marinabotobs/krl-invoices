@@ -4,6 +4,19 @@
     <link rel="stylesheet" href="{{ asset('css/invoiceai-admin-directory.css') }}?v={{ @filemtime(public_path('css/invoiceai-admin-directory.css')) ?: '1' }}">
 @endsection
 @section('workspace')
+    <div data-invoiceai-admin>
+        <script type="application/json">{!! json_encode([
+            'view' => 'companies', 'index' => route('admin.companies.index'), 'search' => $search,
+            'page' => ['total' => $companies->total(), 'number' => $companies->currentPage(), 'last' => $companies->lastPage(), 'previous' => $companies->previousPageUrl(), 'next' => $companies->nextPageUrl()],
+            'links' => ['overview' => route('admin.dashboard'), 'create' => route('admin.companies.create'), 'wizard' => route('admin.companies.wizard.step1')],
+            'rows' => $companies->map(fn ($company) => [
+                'id' => $company->id, 'name' => $company->name, 'email' => $company->email, 'slug' => $company->slug,
+                'active' => $company->is_active, 'type' => $company->workspace_type,
+                'userCount' => $company->users_count, 'invoiceCount' => $company->invoices_count, 'date' => date_el($company->created_at),
+                'show' => route('admin.companies.show', $company), 'edit' => route('admin.companies.edit', $company),
+                'users' => route('admin.users.index', ['company_id' => $company->id]),
+            ])->all(),
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) !!}</script>
     <article class="iai-directory">
         <header class="iai-directory-heading">
             <div>
@@ -18,6 +31,12 @@
 
         <section class="iai-directory-panel" aria-labelledby="admin-companies-list">
             <header class="iai-directory-panel-head"><h2 id="admin-companies-list">Κατάλογος εταιρειών</h2><span>{{ number_el($companies->total()) }} {{ $companies->total() === 1 ? 'εταιρεία' : 'εταιρείες' }}</span></header>
+            <form method="get" action="{{ route('admin.companies.index') }}" class="iai-directory-filters iai-admin-company-filters" role="search">
+                <label>Αναζήτηση εταιρείας<input name="search" type="search" value="{{ $search }}" maxlength="160" placeholder="Επωνυμία, email ή ΑΦΜ"></label>
+                <div class="iai-directory-filter-actions"><button class="iai-work-primary" type="submit">Αναζήτηση</button>
+                    @if($search)<a href="{{ route('admin.companies.index') }}">Καθαρισμός</a>@endif
+                </div>
+            </form>
             @if($companies->isNotEmpty())
                 <table class="iai-directory-table" role="table" aria-labelledby="admin-companies-list">
                     <thead role="rowgroup">
@@ -46,4 +65,5 @@
             @endif
         </section>
     </article>
+    </div>
 @endsection

@@ -58,13 +58,17 @@ class CompanyController extends Controller
     /**
      * Display all companies (super admin only).
      */
-    public function index()
+    public function index(Request $request)
     {
+        $rawSearch = $request->query('search');
+        $search = is_string($rawSearch) ? mb_substr(trim($rawSearch), 0, 160) : '';
         $companies = Company::withCount(['users', 'invoices'])
-            ->orderBy('name')
-            ->paginate(15);
+            ->when($search !== '', fn ($query) => $query->where(fn ($matches) => $matches
+                ->whereLike('name', '%'.$search.'%')->orWhereLike('email', '%'.$search.'%')->orWhereLike('vat_number', '%'.$search.'%')))
+            ->orderBy('name')->orderBy('id')
+            ->paginate(15)->withQueryString();
 
-        return view('admin.companies.index', compact('companies'));
+        return view('admin.companies.index', compact('companies', 'search'));
     }
 
     /**

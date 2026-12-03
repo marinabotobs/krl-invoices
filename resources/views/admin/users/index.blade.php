@@ -9,6 +9,20 @@
         $roles = ['owner' => 'Ιδιοκτήτης', 'admin' => 'Διαχειριστής', 'member' => 'Μέλος'];
         $hasFilters = request()->anyFilled(['search', 'company_id', 'role', 'is_super_admin']);
     @endphp
+    <div data-invoiceai-admin>
+        <script type="application/json">{!! json_encode([
+            'view' => 'users', 'index' => route('admin.users.index'), 'token' => csrf_token(), 'filters' => $filters,
+            'page' => ['total' => $users->total(), 'number' => $users->currentPage(), 'last' => $users->lastPage(), 'previous' => $users->previousPageUrl(), 'next' => $users->nextPageUrl()],
+            'links' => ['overview' => route('admin.dashboard')],
+            'companies' => $companies->map(fn ($company) => ['id' => $company->id, 'name' => $company->name])->all(),
+            'rows' => $users->map(fn ($user) => [
+                'id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'super' => $user->is_super_admin,
+                'role' => $roles[$user->role] ?? $user->role, 'date' => date_el($user->created_at),
+                'companyName' => $user->company?->name, 'company' => $user->company ? route('admin.companies.show', $user->company) : null,
+                'edit' => route('admin.users.edit', $user),
+                'impersonate' => $user->id !== auth()->id() && !$user->is_super_admin ? route('admin.users.impersonate', $user) : null,
+            ])->all(),
+        ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) !!}</script>
     <article class="iai-directory">
         <header class="iai-directory-heading">
             <div><h1>Χρήστες</h1><p>Βρες λογαριασμούς ανά εταιρεία, ρόλο ή δικαιώματα.</p></div>
@@ -97,4 +111,5 @@
             @endif
         </section>
     </article>
+    </div>
 @endsection

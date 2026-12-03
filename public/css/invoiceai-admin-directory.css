@@ -56,3 +56,13 @@ a.iai-directory-name{line-height:1.25;color:#0f5a96}
     .iai-directory-alternate{margin-top:2px}
     .iai-directory-count{min-width:42px}
 }
+.iai-admin-back{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin-bottom:8px;font-size:.85rem;font-weight:650;text-decoration:none}
+.iai-admin-back:hover{text-decoration:underline}
+.iai-admin-company-filters{grid-template-columns:minmax(0,320px) auto;justify-content:start}
+.iai-admin-overview-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+.iai-admin-hub-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;min-height:70px;padding:13px 15px;border-top:1px solid #dde5ed;text-decoration:none}
+.iai-admin-hub-row:hover{background:#f2f7fb}
+.iai-admin-hub-row strong,.iai-admin-hub-row small{display:block;overflow-wrap:anywhere}
+.iai-admin-hub-row small{margin-top:3px;color:#52657a;font-size:.84rem}
+@media (max-width:680px){.iai-admin-overview-grid{grid-template-columns:1fr}}
+@container directory (max-width:540px){.iai-admin-company-filters{grid-template-columns:1fr}}

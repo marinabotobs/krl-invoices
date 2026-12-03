@@ -1,3 +1,4 @@
+import { mountAdmin } from './admin.jsx';
 import { mountAccountingOffice } from './accounting.jsx';
 import './review.jsx';
 import './mydata-expense.jsx';
@@ -245,3 +246,4 @@ mountBillingDetails();
 
 mountAccountingOffice();
 mountInvoiceDirectory();
+mountAdmin();

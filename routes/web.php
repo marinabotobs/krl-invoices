@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\CompanyWizardController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\StripeConnectController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\ApiTokenController;
@@ -117,10 +118,7 @@ Route::middleware('auth')->group(function () {
 
 // Super Admin routes
 Route::middleware(['auth', 'super_admin'])->prefix('admin')->name('admin.')->group(function () {
-    // Admin dashboard redirect
-    Route::get('/', function () {
-        return redirect()->route('admin.companies.index');
-    });
+    Route::get('/', AdminDashboardController::class)->name('dashboard');
 
     // Company management
     Route::get('/companies', [CompanyController::class, 'index'])->name('companies.index');
