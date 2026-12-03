@@ -1,3 +1,4 @@
+import './review.jsx';
 import UploadPicker from './upload.jsx';
 import { mountBilling, mountBillingDetails, mountWorkspaceNav } from './workspace-shell.jsx';
 import React, { useEffect, useRef, useState } from 'react';

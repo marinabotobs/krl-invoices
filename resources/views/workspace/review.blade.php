@@ -1,87 +1,190 @@
 @extends('workspace.layout')
 @section('title', 'Έλεγχος τιμολογίου')
+@section('css')
+    <link rel="stylesheet" href="{{ asset('css/invoiceai-review.css') }}?v={{ @filemtime(public_path('css/invoiceai-review.css')) ?: '1' }}">
+@endsection
 @section('workspace')
     @php
         $formatAmount = fn ($n) => $invoice->currency ? money_el($n, $invoice->currency) : number_el($n, 2);
+        $formatQuantity = fn ($n) => rtrim(rtrim(number_el($n, 4), '0'), ',');
         $hasFile = $invoice->fileDisk() !== null;
         $extension = strtolower(pathinfo($invoice->original_filename ?? '', PATHINFO_EXTENSION));
+        $original = $hasFile ? route('invoices.file', $invoice) : null;
+        $localIncomplete = $localScan && !$localScan['complete'];
+        $qrCount = count($localScan['qr'] ?? []);
+        $lineCount = $invoice->lineItems->count();
+        $observed = $localScan['observed_totals'] ?? [];
+        $requiresAttention = $localIncomplete || !$invoice->totals_match;
     @endphp
-    <header class="iai-work-head">
-        <div><span class="iai-eyecap">WORKSPACE / REVIEW</span>
-            <h1>Έλεγχος τιμολογίου</h1>
-            <p>{{ $invoice->invoice_number ?: 'Χωρίς αριθμό' }} · {{ $invoice->invoice_date?->format('d/m/Y') ?: 'Χωρίς ημερομηνία' }}</p>
-        </div>
-        <a class="iai-work-link" href="{{ route('invoices.index') }}">← Όλα τα τιμολόγια</a>
-    </header>
-    <p class="iai-review-note">Σύγκρινε τα εξαγόμενα στοιχεία με το πρωτότυπο πριν τα χρησιμοποιήσεις.</p>
-    @if(!$invoice->totals_match)
-        <p class="iai-alert" role="alert">Τα υπολογισμένα σύνολα δεν συμφωνούν. Έλεγξε τις γραμμές, τον ΦΠΑ, τις εκπτώσεις και τις λοιπές χρεώσεις.</p>
-    @endif
-    <div class="iai-review-layout">
-        <section class="iai-work-panel iai-review-source" aria-labelledby="review-original">
-            <h2 id="review-original">Πρωτότυπο</h2>
-            @if($hasFile)
-                @if($extension === 'pdf')
-                    <iframe src="{{ route('invoices.file', $invoice) }}" title="Πρωτότυπο PDF τιμολογίου"></iframe>
-                @elseif(in_array($extension, ['png','jpg','jpeg'], true))
-                    <img src="{{ route('invoices.file', $invoice) }}" alt="Πρωτότυπο τιμολογίου" loading="lazy">
-                @endif
-                <a class="iai-work-link" target="_blank" rel="noopener" href="{{ route('invoices.file', $invoice) }}">Άνοιγμα πρωτοτύπου ↗</a>
-            @else
-                <p>Το αρχείο δεν είναι διαθέσιμο.</p>
-            @endif
-        </section>
-        <section class="iai-work-panel iai-review-data" aria-labelledby="review-data">
-            <h2 id="review-data">Εξαγόμενα στοιχεία</h2>
-            <div class="iai-parties">
-                @foreach([['Εκδότης', $invoice->issuer_name, $invoice->issuer_vat, $invoice->issuer_address], ['Λήπτης', $invoice->customer_name, $invoice->customer_vat, $invoice->customer_address]] as [$label, $name, $vat, $address])
-                    <section><h3>{{ $label }}</h3><strong>{{ $name ?: '—' }}</strong>@if($vat)<p>ΑΦΜ: {{ $vat }}</p>@endif @if($address)<p>{{ $address }}</p>@endif</section>
-                @endforeach
+    <article class="iai-invoice-review" aria-labelledby="invoice-review-title">
+        <a class="iai-review-back" href="{{ route('invoices.index') }}">
+            <span class="iai-review-back-icon">@include('partials.obs-icon', ['name' => 'arrow'])</span> Όλα τα τιμολόγια
+        </a>
+        <header class="iai-review-heading">
+            <div class="iai-review-heading-copy">
+                <h1 id="invoice-review-title">Έλεγχος τιμολογίου</h1>
+                <p class="iai-review-id">{{ $invoice->invoice_number ?: 'Χωρίς αριθμό' }} · {{ $invoice->invoice_date?->format('d/m/Y') ?: 'Χωρίς ημερομηνία' }}</p>
             </div>
-            <h3>Γραμμές ειδών</h3>
-            @if($invoice->lineItems->isNotEmpty())
-                <div class="iai-scroll"><table>
-                    <thead><tr><th>Περιγραφή</th><th>Ποσότητα</th><th>Μονάδα</th><th>ΦΠΑ</th><th>Σύνολο</th></tr></thead>
-                    <tbody>@foreach($invoice->lineItems as $item)
-                        <tr><th scope="row">{{ $item->description }}</th><td>{{ $item->quantity }}</td><td>{{ $formatAmount($item->unit_price) }}</td><td>{{ $item->vat_rate === null ? '—' : number_el($item->vat_rate, 2).'%' }}</td><td>{{ $formatAmount($item->line_total) }}</td></tr>
-                    @endforeach</tbody>
-                </table></div>
-            @else
-                <p>Δεν βρέθηκαν γραμμές ειδών.</p>
-            @endif
-            @foreach([['Εκπτώσεις', $invoice->discounts], ['Λοιπές χρεώσεις', $invoice->otherCharges]] as [$label, $rows])
-                @if($rows->isNotEmpty())
-                    <h3>{{ $label }}</h3>
-                    <dl class="iai-totals">@foreach($rows as $row)<div><dt>{{ $row->description }}</dt><dd>{{ $formatAmount($row->amount) }}</dd></div>@endforeach</dl>
+            <nav class="iai-review-actions" aria-label="Ενέργειες ελέγχου">
+                @if($original)
+                    <a class="iai-work-secondary" href="#review-original">@include('partials.obs-icon', ['name' => 'doc']) Πρωτότυπο</a>
                 @endif
-            @endforeach
-            <dl class="iai-totals">
-                @foreach([['Καθαρή αξία', 'subtotal', $invoice->subtotal], ['ΦΠΑ', 'vat_total', $invoice->vat_total], ['Πληρωτέο σύνολο', 'grand_total', $invoice->grand_total]] as [$label, $key, $amount])
-                    <div><dt>{{ $label }}</dt><dd>{{ ($localScan['observed_totals'][$key] ?? true) ? $formatAmount($amount) : 'Δεν αναγνωρίστηκε' }}</dd></div>
+                @if($softone)
+                    <a class="iai-work-secondary iai-review-erp-jump" href="#review-erp">{{ $softone['status'] ? 'Κατάσταση SoftOne' : 'Ρυθμίσεις και αποστολή SoftOne' }} @include('partials.obs-icon', ['name' => 'arrow'])</a>
+                @endif
+            </nav>
+        </header>
+
+        <div class="iai-review-status {{ $requiresAttention ? 'iai-review-status--attention' : '' }}" @if($requiresAttention) role="status" @endif>
+            @include('partials.obs-icon', ['name' => $requiresAttention ? 'info' : 'review'])
+            <div>
+                <strong>{{ $requiresAttention ? 'Χρειάζεται έλεγχος' : 'Σύγκρινε τα στοιχεία με το πρωτότυπο' }}</strong>
+                @if($localIncomplete)
+                    <p>Ορισμένα πεδία δεν αναγνωρίστηκαν. Μην χρησιμοποιήσεις μη επιβεβαιωμένα ποσά ή πεδία.</p>
+                @endif
+                @if(!$invoice->totals_match && !in_array(false, $observed, true))
+                    <p>Τα υπολογισμένα σύνολα δεν συμφωνούν. Έλεγξε τις γραμμές, τον ΦΠΑ, τις εκπτώσεις και τις λοιπές χρεώσεις.</p>
+                @elseif(!$requiresAttention)
+                    <p>Η εμφάνιση των εξαγόμενων πεδίων δεν αποτελεί επιβεβαίωση του παραστατικού.</p>
+                @endif
+            </div>
+        </div>
+
+        <div class="iai-review-columns">
+            <section class="iai-review-panel iai-review-extracted" aria-labelledby="review-data">
+                <header class="iai-review-panel-head">
+                    <div>
+                        <h2 id="review-data">Εξαγόμενα στοιχεία</h2>
+                        <p>{{ $lineCount }} {{ $lineCount === 1 ? 'γραμμή' : 'γραμμές' }}</p>
+                    </div>
+                    @if($localScan)
+                        <span class="iai-review-tag">Τοπικά · {{ $localScan['source'] === 'pdf_text' ? 'Κείμενο PDF' : 'OCR' }}</span>
+                    @endif
+                </header>
+
+                <div class="iai-review-parties">
+                    @foreach([['Εκδότης', $invoice->issuer_name, $invoice->issuer_vat, $invoice->issuer_address], ['Λήπτης', $invoice->customer_name, $invoice->customer_vat, $invoice->customer_address]] as [$label, $name, $vat, $address])
+                        <section>
+                            <h3>{{ $label }}</h3>
+                            <strong>{{ $name ?: '—' }}</strong>
+                            @if($vat)<p>ΑΦΜ: <span class="iai-review-number">{{ $vat }}</span></p>@endif
+                            @if($address)<p>{{ $address }}</p>@endif
+                        </section>
+                    @endforeach
+                </div>
+
+                <h3 id="review-lines" class="iai-review-subtitle">Γραμμές τιμολογίου</h3>
+                @if($invoice->lineItems->isNotEmpty())
+                    <table class="iai-review-table" aria-labelledby="review-lines" role="table">
+                        <thead role="rowgroup">
+                            <tr role="row">
+                                <th scope="col" role="columnheader">Περιγραφή</th>
+                                <th scope="col" role="columnheader">Ποσότητα</th>
+                                <th scope="col" role="columnheader">Τιμή μονάδας</th>
+                                <th scope="col" role="columnheader">ΦΠΑ</th>
+                                <th scope="col" role="columnheader">Σύνολο</th>
+                            </tr>
+                        </thead>
+                        <tbody role="rowgroup">
+                            @foreach($invoice->lineItems as $item)
+                                <tr role="row">
+                                    <th scope="row" role="rowheader">{{ $item->description }}</th>
+                                    <td role="cell"><span aria-hidden="true">Ποσότητα</span>{{ $formatQuantity($item->quantity) }}</td>
+                                    <td role="cell"><span aria-hidden="true">Τιμή μονάδας</span>{{ $formatAmount($item->unit_price) }}</td>
+                                    <td role="cell"><span aria-hidden="true">ΦΠΑ</span>{{ $item->vat_rate === null ? '—' : $formatQuantity($item->vat_rate).'%' }}</td>
+                                    <td role="cell"><span aria-hidden="true">Σύνολο</span><strong>{{ $formatAmount($item->line_total) }}</strong></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @else
+                    <p class="iai-review-empty">Δεν βρέθηκαν γραμμές στο παραστατικό.</p>
+                @endif
+
+                @foreach([['Εκπτώσεις', $invoice->discounts], ['Λοιπές χρεώσεις', $invoice->otherCharges]] as [$label, $rows])
+                    @if($rows->isNotEmpty())
+                        <h3 class="iai-review-subtitle">{{ $label }}</h3>
+                        <dl class="iai-review-adjustments">@foreach($rows as $row)<div><dt>{{ $row->description }}</dt><dd>{{ $formatAmount($row->amount) }}</dd></div>@endforeach</dl>
+                    @endif
                 @endforeach
-            </dl>
-        </section>
-    </div>
-    @if($localScan)
-        <section class="iai-work-panel iai-erp-panel" aria-labelledby="local-scan-title">
-            <h2 id="local-scan-title">Τοπική ανάγνωση · {{ $localScan['source'] === 'pdf_text' ? 'Κείμενο PDF' : 'OCR' }}</h2>
-            @unless($localScan['complete'])
-                <p class="iai-alert">Ορισμένα στοιχεία δεν αναγνωρίστηκαν. Μην χρησιμοποιήσετε τα μη επιβεβαιωμένα ποσά ή πεδία.</p>
-            @endunless
-            @forelse($localScan['qr'] as $entry)
-                <p><strong>QR {{ $loop->iteration }}</strong><br><code class="iai-qr-data">{{ $entry }}</code></p>
-            @empty
-                <p>Δεν ανιχνεύτηκε αναγνώσιμο QR.</p>
-            @endforelse
-            <details><summary>Κείμενο που διαβάστηκε από το αρχείο</summary><pre class="iai-qr-data" tabindex="0">{{ $localScan['text'] }}</pre></details>
-        </section>
-    @endif
-    @if($softone)
-        @include('workspace.softone-panel')
-    @endif
-    <details class="iai-delete">
-        <summary>Διαγραφή τιμολογίου</summary>
-        <p>Η διαγραφή του τιμολογίου και του αρχείου του δεν αναιρείται.</p>
-        <form method="post" action="{{ route('invoices.destroy', $invoice) }}">@csrf @method('DELETE')<button type="submit">Οριστική διαγραφή</button></form>
-    </details>
+
+                <dl class="iai-review-totals" aria-label="Σύνολα τιμολογίου">
+                    @foreach([['Καθαρή αξία', 'subtotal', $invoice->subtotal], ['ΦΠΑ', 'vat_total', $invoice->vat_total], ['Πληρωτέο σύνολο', 'grand_total', $invoice->grand_total]] as [$label, $key, $amount])
+                        @php($found = $observed[$key] ?? true)
+                        <div class="{{ $key === 'grand_total' ? 'iai-review-total-due' : '' }}">
+                            <dt>{{ $label }}</dt>
+                            <dd @class(['iai-review-unknown' => !$found])>{{ $found ? $formatAmount($amount) : 'Δεν αναγνωρίστηκε' }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+            </section>
+
+            <section class="iai-review-panel iai-review-original" id="review-original" aria-labelledby="review-original-title" tabindex="-1">
+                <header class="iai-review-panel-head">
+                    <div>
+                        <h2 id="review-original-title">Πρωτότυπο αρχείο</h2>
+                        @if($hasFile && $invoice->original_filename)<p class="iai-review-filename">{{ $invoice->original_filename }}</p>@endif
+                    </div>
+                    @if($original)
+                        <a class="iai-work-secondary" target="_blank" rel="noopener noreferrer" href="{{ $original }}">Άνοιγμα σε νέα καρτέλα</a>
+                    @endif
+                </header>
+                @if($original && in_array($extension, ['pdf', 'png', 'jpg', 'jpeg'], true))
+                    <div class="iai-review-document">
+                        @if($extension === 'pdf')
+                            <iframe src="{{ $original }}" title="Πρωτότυπο PDF τιμολογίου" loading="lazy"></iframe>
+                        @else
+                            <img src="{{ $original }}" alt="Πρωτότυπο τιμολογίου" loading="lazy">
+                        @endif
+                    </div>
+                @elseif($original)
+                    <p class="iai-review-empty">Δεν υπάρχει προεπισκόπηση για αυτόν τον τύπο αρχείου. Μπορείς να το ανοίξεις σε νέα καρτέλα.</p>
+                @else
+                    <p class="iai-review-empty">Το πρωτότυπο αρχείο δεν είναι διαθέσιμο.</p>
+                @endif
+            </section>
+        </div>
+
+        @if($localScan)
+            <section class="iai-review-panel iai-review-scan" aria-labelledby="local-scan-title">
+                <header class="iai-review-panel-head">
+                    <div>
+                        <h2 id="local-scan-title">QR και κείμενο σάρωσης</h2>
+                        <p>Το QR είναι ξεχωριστό από τα εξαγόμενα πεδία. Το περιεχόμενό του δεν ανοίγει αυτόματα και δεν αποτελεί επαλήθευση.</p>
+                    </div>
+                </header>
+                @if($qrCount)
+                    <details class="iai-review-disclosure">
+                        <summary>{{ $qrCount === 1 ? '1 QR από το πρωτότυπο' : $qrCount.' QR από το πρωτότυπο' }}</summary>
+                        <ol class="iai-review-qr-list">
+                            @foreach($localScan['qr'] as $entry)
+                                <li class="iai-review-qr">
+                                    <code class="iai-review-raw" data-iai-review-code>{{ $entry }}</code>
+                                    <div data-iai-review-copy></div>
+                                </li>
+                            @endforeach
+                        </ol>
+                    </details>
+                @else
+                    <p class="iai-review-empty">Δεν ανιχνεύτηκε αναγνώσιμο QR.</p>
+                @endif
+                <details class="iai-review-disclosure">
+                    <summary>Κείμενο που διαβάστηκε από το αρχείο</summary>
+                    <pre class="iai-review-raw" tabindex="0">{{ $localScan['text'] }}</pre>
+                </details>
+            </section>
+        @endif
+
+        @if($softone)
+            <div class="iai-review-erp" id="review-erp" tabindex="-1">
+                @include('workspace.softone-panel')
+            </div>
+        @endif
+
+        <details class="iai-delete">
+            <summary>Διαγραφή τιμολογίου</summary>
+            <p>Η διαγραφή του τιμολογίου και του αρχείου του δεν αναιρείται.</p>
+            <form method="post" action="{{ route('invoices.destroy', $invoice) }}">@csrf @method('DELETE')<button type="submit">Οριστική διαγραφή</button></form>
+        </details>
+    </article>
 @stop

@@ -1,0 +1,89 @@
+.iai-invoice-review{min-width:0;color:var(--iai-ink)}
+.iai-invoice-review ::selection{background:#d3edeb;color:#103d39}
+.iai-invoice-review [id]{scroll-margin-top:24px}
+.iai-invoice-review :focus-visible{outline:2px solid #0f5a96;outline-offset:3px}
+.iai-review-back{display:inline-flex;align-items:center;gap:7px;min-height:44px;color:#0f5a96;text-decoration:underline;text-underline-offset:3px;font-size:.88rem;font-weight:700}
+.iai-review-back-icon{display:inline-flex;transform:rotate(180deg)}
+.iai-review-back svg,.iai-review-actions svg{width:17px;height:17px;flex:none}
+.iai-review-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:8px 0 17px}
+.iai-review-heading h1{margin:0;color:#101e2e;font-size:clamp(1.9rem,4vw,3.2rem);line-height:1.04;letter-spacing:-.04em;text-wrap:balance}
+.iai-review-id{margin:8px 0 0;color:#52657a;font-size:.95rem;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.iai-review-heading-copy{min-width:0}
+.iai-review-actions{display:flex;gap:8px;flex-wrap:wrap}
+.iai-review-actions a{min-height:44px;font-size:.875rem}
+.iai-review-actions .iai-review-erp-jump{background:#e3f4f1;border-color:#a8d1ca;color:#0b6f66}
+.iai-review-status{display:flex;align-items:start;gap:9px;padding:12px 14px;margin:0 0 16px;background:#e7f1fa;color:#204e72;border:1px solid #c8ddeb;border-radius:10px;font-size:.9rem}
+.iai-review-status svg{width:19px;height:19px;flex:none;margin-top:1px}
+.iai-review-status p{margin:3px 0 0}
+.iai-review-status--attention{background:#fff3df;border-color:#ebd1a2;color:#68441a}
+.iai-review-columns{display:grid;grid-template-columns:minmax(0,1.24fr) minmax(0,.76fr);gap:14px;align-items:start}
+.iai-review-panel{min-width:0;border:1px solid #dde5ed;background:#fff;border-radius:14px;padding:clamp(13px,1.5vw,22px)}
+.iai-review-panel-head{display:flex;align-items:start;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.iai-review-panel-head h2{margin:0;color:#101e2e;font-size:1.22rem;line-height:1.2;letter-spacing:-.018em}
+.iai-review-panel-head p{margin:4px 0 0;color:#52657a;font-size:.86rem}
+.iai-review-tag{padding:5px 8px;border-radius:5px;font-size:.74rem;background:#e3f4f1;color:#0b6f66;font-weight:720;line-height:1.35}
+.iai-review-parties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-block:1px solid #dde5ed}
+.iai-review-parties section{padding:10px 8px 10px 0;overflow-wrap:anywhere}
+.iai-review-parties section+section{padding-left:12px;border-left:1px solid #dde5ed}
+.iai-review-parties h3{margin:0 0 3px;color:#52657a;font-size:.77rem}
+.iai-review-parties strong{display:block;color:#101e2e;font-size:.92rem}
+.iai-review-parties p{margin:2px 0 0;color:#52657a;font-size:.81rem}
+.iai-review-number,.iai-review-table,.iai-review-totals,.iai-review-adjustments dd{font-variant-numeric:tabular-nums}
+.iai-review-subtitle{margin:17px 0 7px;font-size:.98rem}
+.iai-review-table{width:100%;border-collapse:collapse;font-size:.82rem;text-align:right}
+.iai-review-table th:first-child{text-align:left}
+.iai-review-table th,.iai-review-table td{padding:8px 5px;border-bottom:1px solid #dde5ed}
+.iai-review-table th:first-child{padding-left:0;overflow-wrap:anywhere}
+.iai-review-table th:last-child,.iai-review-table td:last-child{padding-right:0}
+.iai-review-table thead th{padding-top:2px;color:#52657a;font-size:.74rem;vertical-align:bottom}
+.iai-review-table tbody th{color:#2a3b4e;font-weight:680}
+.iai-review-table td{white-space:nowrap}
+.iai-review-table td>span{display:none}
+.iai-review-adjustments{margin:0;font-size:.85rem}
+.iai-review-adjustments>div{display:flex;justify-content:space-between;border-top:1px solid #dde5ed;padding:6px 0;gap:8px}
+.iai-review-adjustments dd{margin:0;font-weight:700;white-space:nowrap}
+.iai-review-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:15px 0 0;background:#f6f8fb;border:1px solid #dde5ed;border-radius:9px;overflow:hidden}
+.iai-review-totals>div{min-width:0;padding:10px}
+.iai-review-totals>div+div{border-left:1px solid #dde5ed}
+.iai-review-totals dt{color:#52657a;font-size:.76rem}
+.iai-review-totals dd{margin:2px 0 0;font-weight:760;font-size:clamp(.92rem,1.4vw,1.3rem);overflow-wrap:anywhere}
+.iai-review-totals .iai-review-total-due{background:#e3f4f1}
+.iai-review-total-due dt,.iai-review-total-due dd{color:#0b6f66}
+.iai-review-totals .iai-review-unknown{color:#68441a;font-size:.82rem}
+.iai-review-original .iai-work-secondary{font-size:.8rem}
+.iai-review-filename{overflow-wrap:anywhere}
+.iai-review-document{background:#ecf1f7;border:1px solid #dde5ed;border-radius:9px;overflow:hidden}
+.iai-review-document iframe,.iai-review-document img{display:block;width:100%;border:0}
+.iai-review-document iframe{height:clamp(335px,54vh,620px)}
+.iai-review-document img{height:auto;max-height:68vh;object-fit:contain}
+.iai-review-empty{margin:4px 0;padding:8px 0;color:#52657a;font-size:.88rem}
+.iai-review-scan{margin-top:14px}
+.iai-review-disclosure{border-top:1px solid #dde5ed;padding:6px 0}
+.iai-review-disclosure summary{cursor:pointer;min-height:36px;padding:7px 2px;color:#0f5a96;font-weight:700;font-size:.88rem}
+.iai-review-disclosure summary:hover{text-decoration:underline;text-underline-offset:3px}
+.iai-review-disclosure summary::marker{color:#0b6f66}
+.iai-review-qr-list{margin:0;padding-left:22px}
+.iai-review-qr{padding:4px 0}
+.iai-review-raw{display:block;max-height:19rem;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;background:#f6f8fb;border:1px solid #dde5ed;border-radius:7px;color:#2a3b4e;padding:9px;font-size:.79rem;line-height:1.55}
+.iai-review-copy-actions{margin-top:6px;display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:#52657a;font-size:.83rem}
+.iai-review-copy-actions button.iai-work-secondary{font-size:.8rem;font-weight:700;min-height:40px}
+.iai-review-erp{margin-top:14px}
+.iai-review-erp .iai-erp-panel{margin-top:0}
+.iai-invoice-review .iai-delete{font-size:.85rem}
+@media(max-width:1110px){
+  .iai-review-columns{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:615px){
+  .iai-review-heading{gap:11px}
+  .iai-review-status{padding:10px;font-size:.84rem}
+  .iai-review-table,.iai-review-table tbody{display:block}
+  .iai-review-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .iai-review-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 9px;border-bottom:1px solid #dde5ed;padding:8px 0;margin:0}
+  .iai-review-table tbody th,.iai-review-table tbody td{border:0;padding:0;text-align:left;white-space:normal;overflow-wrap:anywhere}
+  .iai-review-table tbody th{grid-column:1/-1;color:#101e2e;font-size:.9rem}
+  .iai-review-table td>span{display:block;color:#52657a;font-size:.72rem}
+  .iai-review-totals{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .iai-review-totals .iai-review-total-due{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:6px;border-left:0;border-top:1px solid #dde5ed}
+  .iai-review-totals .iai-review-total-due dd{font-size:1.08rem}
+  .iai-review-document iframe{height:350px}
+}
