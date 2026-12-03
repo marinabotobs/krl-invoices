@@ -17,6 +17,12 @@ final class RegistrationLookup
             return 'demo';
         }
 
+        // AADE RgWsPublic2 terms §6 require the end user to be identified.
+        // Signup visitors are guests; never expose OBS credentials through a guest lookup.
+        if (! auth()->check()) {
+            return null;
+        }
+
         return config('aade.registration_enabled') && trim((string) config('aade.username')) !== '' &&
             (string) config('aade.password') !== '' ? 'aade' : null;
     }

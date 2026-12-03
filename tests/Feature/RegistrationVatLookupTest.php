@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\Aade\RegistrationLookup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -30,8 +31,12 @@ class RegistrationVatLookupTest extends TestCase
         config(['aade.registration_enabled' => true, 'aade.username' => 'fixture', 'aade.password' => 'fixture&secret']);
         Http::fake([self::LOOKUP => Http::response('<test><basic_rec><afm>000000012</afm><onomasia>Fixture Company</onomasia><postal_address>Fixture Street</postal_address><postal_address_no>1</postal_address_no><postal_zip_code>00000</postal_zip_code><postal_area_description>Fixture City</postal_area_description></basic_rec></test>')]);
         $this->postJson('/register/afm-lookup', ['vat_number' => 'EL 000.000.012'])->assertOk()
-            ->assertExactJson(['status' => 'found', 'name' => 'Fixture Company', 'source' => 'aade',
-                'address' => 'Fixture Street 1, 00000 Fixture City']);
+            ->assertExactJson(['status' => 'unavailable']);
+        Http::assertNothingSent();
+
+        $this->actingAs(User::factory()->create());
+        $this->assertSame(['status' => 'found', 'name' => 'Fixture Company', 'source' => 'aade',
+            'address' => 'Fixture Street 1, 00000 Fixture City'], app(RegistrationLookup::class)->find('000000012'));
         Http::assertSent(fn (Request $request) => $request->url() === self::LOOKUP
             && str_contains($request->body(), 'fixture&amp;secret')
             && str_contains($request->body(), '<typ:afm_called_for>000000012</typ:afm_called_for>'));
