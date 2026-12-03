@@ -64,4 +64,16 @@ class MydataSandboxTest extends TestCase
             && $request->hasHeader('ocp-apim-subscription-key', 'sandbox-fixture-key'));
         $this->assertDatabaseCount('invoices', 0);
     }
+
+    public function test_accepts_the_sandbox_serialized_xml_envelope(): void
+    {
+        $this->configure();
+        $xml = '<RequestedDoc xmlns="http://www.aade.gr/myDATA/invoice/v1.0"><invoicesDoc/></RequestedDoc>';
+        $wrapper = '<string xmlns="http://schemas.microsoft.com/2003/10/Serialization/">'
+            .htmlspecialchars($xml, ENT_XML1, 'UTF-8').'</string>';
+        Http::preventStrayRequests()->fake([self::SANDBOX.'*' => Http::response($wrapper, 200, ['Content-Type' => 'application/xml'])]);
+        $this->actingAs($this->admin())->post('/admin/mydata/sandbox')->assertOk()
+            ->assertSee('Δεν βρέθηκαν τιμολόγια')->assertDontSee('Δεν επιβεβαιώθηκε λήψη');
+        Http::assertSentCount(1);
+    }
 }

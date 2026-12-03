@@ -49,7 +49,17 @@ final class MydataSandboxReader
             if (! $response->successful() || strlen($body) > 2_000_000 || stripos($body, '<!DOCTYPE') !== false) {
                 return null;
             }
-            $xml = @simplexml_load_string($body, SimpleXMLElement::class, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+            $flags = LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING;
+            $xml = @simplexml_load_string($body, SimpleXMLElement::class, $flags);
+            // The AADE sandbox may serialize RequestedDoc as escaped XML in a WCF string.
+            if ($xml instanceof SimpleXMLElement && $xml->getName() === 'string'
+                && ($xml->xpath('self::*[namespace-uri()="http://schemas.microsoft.com/2003/10/Serialization/"]') ?: []) !== []) {
+                $inner = trim((string) $xml);
+                if (($xml->xpath('./*') ?: []) !== [] || $inner === '' || stripos($inner, '<!DOCTYPE') !== false) {
+                    return null;
+                }
+                $xml = @simplexml_load_string($inner, SimpleXMLElement::class, $flags);
+            }
             if (! $xml instanceof SimpleXMLElement || $xml->getName() !== 'RequestedDoc'
                 || ($xml->xpath('self::*[namespace-uri()="http://www.aade.gr/myDATA/invoice/v1.0"]') ?: []) === []
                 || ($xml->xpath('//*[local-name()="Fault" or local-name()="errors"]') ?: []) !== []) {
