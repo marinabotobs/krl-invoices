@@ -145,24 +145,12 @@
                             @enderror
                         </div>
 
-                        @php
-                            $registryMode = app(\App\Services\Aade\RegistrationLookup::class)->mode() === 'demo';
-                        @endphp
-                        <div data-registration-vat @if($registryMode) data-lookup-url="{{ route('register.afm.lookup') }}" @endif>
+                        <div>
                             <label for="vat_number" class="block text-sm font-medium text-gray-700 mb-1.5">{{ __('ΑΦΜ επιχείρησης') }} <span class="text-red-600" aria-hidden="true">*</span></label>
-                            <div class="flex flex-wrap gap-2">
-                                <input id="vat_number" name="vat_number" value="{{ old('vat_number') }}" inputmode="numeric" maxlength="24" autocomplete="off" required placeholder="{{ __('9 ψηφία') }}"
-                                    aria-describedby="registration-vat-info registration-vat-status @error('vat_number') registration-vat-error @enderror"
-                                    @error('vat_number') aria-invalid="true" @enderror
-                                    class="w-full px-4 py-2.5 rounded-xl border border-obs-line-2">
-                            </div>
+                            <input id="vat_number" name="vat_number" value="{{ old('vat_number') }}" inputmode="numeric" maxlength="24" autocomplete="off" required placeholder="{{ __('9 ψηφία') }}"
+                                @error('vat_number') aria-invalid="true" aria-describedby="registration-vat-error" @enderror
+                                class="w-full px-4 py-2.5 rounded-xl border border-obs-line-2">
                             @error('vat_number')<p id="registration-vat-error" class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                            @if($registryMode)
-                                <p id="registration-vat-info" class="mt-1 text-sm text-gray-600">{{ __('Πληκτρολογήστε 000000012 για αυτόματη συμπλήρωση δοκιμαστικών στοιχείων, χωρίς κλήση στην ΑΑΔΕ.') }}</p>
-                            @else
-                                <p id="registration-vat-info" class="mt-1 text-sm text-gray-600">{{ __('Η αναζήτηση στην ΑΑΔΕ δεν είναι ενεργή. Μπορείτε να συμπληρώσετε τα στοιχεία σας χειροκίνητα.') }}</p>
-                            @endif
-                            <p id="registration-vat-status" data-vat-status class="mt-1 text-sm text-obs-ink" role="status" aria-live="polite"></p>
                         </div>
 
                         <!-- Company & Name Row -->

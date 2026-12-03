@@ -73,7 +73,6 @@
     "9 ψηφία": "9 digits",
     "Συμπληρώστε το ΑΦΜ της επιχείρησης.": "Enter the business VAT number.",
     "Μόλις συμπληρώσετε έγκυρο ΑΦΜ, αποστέλλεται στην ΑΑΔΕ για αυτόματη συμπλήρωση επωνυμίας και διεύθυνσης.": "When you enter a valid VAT number, it is sent to AADE to fill the business name and address automatically.",
-    "Πληκτρολογήστε 000000012 για αυτόματη συμπλήρωση δοκιμαστικών στοιχείων, χωρίς κλήση στην ΑΑΔΕ.": "Enter 000000012 to fill the sample details automatically without contacting AADE.",
     "Διεύθυνση επιχείρησης": "Business address",
     "Κύρια δραστηριότητα": "Primary business activity",
     "Συμπληρώστε τη διεύθυνση της επιχείρησης.": "Enter the business address.",

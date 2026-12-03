@@ -9,14 +9,9 @@ use Throwable;
 final class RegistrationLookup
 {
     private const URL = 'https://www1.gsis.gr/wsaade/RgWsPublic2/RgWsPublic2';
-    public const DEMO_AFM = '000000012';
 
     public function mode(): ?string
     {
-        if (app()->environment('local') && config('aade.registration_demo')) {
-            return 'demo';
-        }
-
         // AADE RgWsPublic2 terms §6 require the end user to be identified.
         // Signup visitors are guests; never expose OBS credentials through a guest lookup.
         if (! auth()->check()) {
@@ -29,13 +24,7 @@ final class RegistrationLookup
 
     public function find(string $afm): array
     {
-        $mode = $this->mode();
-        if ($mode === 'demo') {
-            return $afm === self::DEMO_AFM
-                ? ['status' => 'found', 'name' => 'Demo · Αλκυόνη Εμπορική', 'address' => 'Δοκιμαστική οδός 1', 'source' => 'demo', 'activity_code' => '62010000', 'activity' => 'Δοκιμαστική ανάπτυξη λογισμικού']
-                : ['status' => 'not_found'];
-        }
-        if ($mode !== 'aade') {
+        if ($this->mode() !== 'aade') {
             return ['status' => 'unavailable'];
         }
 
