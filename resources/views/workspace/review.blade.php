@@ -28,6 +28,9 @@
                 <p class="iai-review-id">{{ $invoice->invoice_number ?: 'Χωρίς αριθμό' }} · {{ $invoice->invoice_date?->format('d/m/Y') ?: 'Χωρίς ημερομηνία' }}</p>
             </div>
             <nav class="iai-review-actions" aria-label="Ενέργειες ελέγχου">
+                @if(!empty($detailRows))
+                    <a class="iai-work-secondary" href="#review-detail">Αναλυτικές χρεώσεις ({{ count($detailRows) }})</a>
+                @endif
                 @if($original)
                     <a class="iai-work-secondary" href="#review-original">@include('partials.obs-icon', ['name' => 'doc']) Πρωτότυπο</a>
                 @endif
@@ -79,7 +82,8 @@
                     @endforeach
                 </div>
 
-                <h3 id="review-lines" class="iai-review-subtitle">Γραμμές τιμολογίου</h3>
+                <h3 id="review-lines" class="iai-review-subtitle">{{ !empty($detailRows) ? 'Σύνοψη χρεώσεων' : 'Γραμμές τιμολογίου' }}</h3>
+                @if(!empty($detailRows))<p>Η σύνοψη της πρώτης σελίδας δεν περιλαμβάνει ποσότητες και τιμές μονάδας. <a class="iai-work-link" href="#review-detail">Δες τις αναλυτικές χρεώσεις ↓</a></p>@endif
                 @if($invoice->lineItems->isNotEmpty())
                     <table class="iai-review-table" aria-labelledby="review-lines" role="table">
                         <thead role="rowgroup">
@@ -150,6 +154,33 @@
                 @endif
             </section>
         </div>
+
+        @if(!empty($detailRows))
+            <section class="iai-review-panel" id="review-detail" aria-labelledby="review-detail-title" tabindex="-1">
+                <header class="iai-review-panel-head"><div>
+                    <h2 id="review-detail-title">Αναλυτικές χρεώσεις ({{ count($detailRows) }})</h2>
+                    <p>Από τις σελίδες {{ $detailRows[0]['page'] }}–{{ $detailRows[array_key_last($detailRows)]['page'] }} του πρωτοτύπου. Δεν προστίθενται ξανά στη σύνοψη.</p>
+                </div></header>
+                <table class="iai-review-table" aria-labelledby="review-detail-title" role="table">
+                    <thead role="rowgroup"><tr role="row">
+                        @foreach(['Χρέωση', 'Ποσότητα', 'Τιμή μονάδας', 'ΦΠΑ (ποσό)', 'Σύνολο'] as $label)
+                            <th scope="col" role="columnheader">{{ $label }}</th>
+                        @endforeach
+                    </tr></thead>
+                    <tbody role="rowgroup">
+                        @foreach($detailRows as $row)
+                            <tr role="row">
+                                <th scope="row" role="rowheader">{{ $row['position'] }}. {{ $row['description'] }}</th>
+                                <td role="cell"><span aria-hidden="true">Ποσότητα</span>{{ $formatQuantity($row['quantity']) }} {{ $row['unit'] }}</td>
+                                <td role="cell"><span aria-hidden="true">Τιμή μονάδας</span>{{ rtrim(rtrim(number_el($row['price'], 6), '0'), ',') }} €</td>
+                                <td role="cell"><span aria-hidden="true">ΦΠΑ (ποσό)</span>{{ $formatAmount($row['tax']) }}</td>
+                                <td role="cell"><span aria-hidden="true">Σύνολο</span><strong>{{ $formatAmount($row['total']) }}</strong></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </section>
+        @endif
 
         @if($localScan)
             <section class="iai-review-panel iai-review-scan" aria-labelledby="local-scan-title">

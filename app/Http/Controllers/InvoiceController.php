@@ -11,6 +11,7 @@ use App\Notifications\WhatsApp\InvoiceFailed;
 use App\Notifications\WhatsApp\UsageWarning;
 use App\Services\ClaudeInvoiceExtractor;
 use App\Services\DemoInvoiceSample;
+use App\Services\LocalInvoiceDetails;
 use App\Services\LocalInvoiceScanner;
 use App\Services\SoftoneGateway;
 use Exception;
@@ -303,7 +304,8 @@ class InvoiceController extends Controller
 
         $localScan = $built ? LocalInvoiceScanner::metadata($invoice->raw_response) : null;
 
-        $view = view($built ? 'workspace.review' : 'invoices.show', compact('invoice', 'softone', 'localScan'));
+        $detailRows = $localScan ? app(LocalInvoiceDetails::class)->forInvoice($invoice, $localScan) : [];
+        $view = view($built ? 'workspace.review' : 'invoices.show', compact('invoice', 'softone', 'localScan', 'detailRows'));
 
         return $localScan ? response($view)->header('Cache-Control', 'private, no-store') : $view;
     }
