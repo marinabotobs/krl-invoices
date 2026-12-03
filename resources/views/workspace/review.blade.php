@@ -36,6 +36,9 @@
                 @if($original)
                     <a class="iai-work-secondary" href="#review-original">@include('partials.obs-icon', ['name' => 'doc']) Πρωτότυπο</a>
                 @endif
+                @if($orderConfirmation === null && $invoice->lineItems->isNotEmpty())
+                    <a class="iai-work-secondary" href="#mydata-expense">Προσχέδιο myDATA</a>
+                @endif
                 @if($softone)
                     <a class="iai-work-secondary iai-review-erp-jump" href="#review-erp">{{ $softone['status'] ? 'Κατάσταση SoftOne' : 'Ρυθμίσεις και αποστολή SoftOne' }} @include('partials.obs-icon', ['name' => 'arrow'])</a>
                 @endif
@@ -233,6 +236,8 @@
                 </details>
             </section>
         @endif
+
+        @include('workspace.mydata-expense-panel')
 
         @if($softone)
             <div class="iai-review-erp" id="review-erp" tabindex="-1">
