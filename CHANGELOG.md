@@ -1,5 +1,15 @@
 # Release Notes
 
+## 2026-11-14 — OBS design system on the public site
+- Home (/ and /en), legal and contact pages redesigned in the OBS Technologies design system: Commissioner typography, OBS colours,
+  OBS-style header/footer, «InvoiceAI by OBS Technologies» lockup with the OBS logo, OBS buttons/cards/pricing cards; responsive,
+  keyboard-accessible (skip link, native FAQ details), `prefers-reduced-motion` respected. Texts, prices, VAT/trial/myDATA statements unchanged.
+- ERP connectors for Soft1, Pylon, Galaxy, Prosvasis Go and Epsilon Smart are presented as a paid add-on set up by OBS on request (el/en),
+  with a CTA to the contact page; not part of any plan.
+- Login/register/guest pages in OBS style; logged-in app: OBS primary colour, ink-navy sidebar, new InvoiceAI mark (light touch, no layout changes).
+- New static assets: `public/css/obs-{base,site,app}.css`, `public/fonts/obs/*.woff2`, `public/images/obs/obs-logo.png`, `public/images/invoiceai-mark.svg`;
+  `public/images/favicon.svg` recoloured; `public/css/landing.css` removed. Tailwind theme gains `obs-*` colours (rebuilt by the usual `npm run build`).
+
 ## 2026-11-14 — local free trial (14 days / 10 invoices, no card)
 - New registrations can start a free trial (default choice on /register): 14 days from sign-up, max 10 invoices in total, no card, no Stripe, no auto renewal.
 - Server-enforced on web upload and REST API with an atomic per-invoice reservation; paid subscriptions take precedence and are unchanged.

@@ -1,0 +1,28 @@
+.iai-doc-back{display:inline-flex;align-items:center;gap:6px;min-height:37px;width:max-content;color:var(--office-accent);font-weight:700;text-decoration:none}
+.iai-doc-back:hover{text-decoration:underline}
+.iai-doc-directory:has(.iai-doc-back){row-gap:12px}
+.iai-doc-client{margin:5px 0 0;color:var(--office-muted);overflow-wrap:anywhere}
+.iai-doc-row-name{display:inline-flex;align-items:center;gap:9px;min-height:44px;color:var(--office-accent);text-decoration:none}
+.iai-doc-row-name:hover strong{text-decoration:underline;text-underline-offset:3px}
+.iai-doc-row-name>svg{flex:none}
+.iai-doc-row-name strong{overflow-wrap:anywhere}
+.iai-doc-row-name small,.iai-doc-amount-label{display:block;color:var(--office-muted);font-size:.77rem;font-weight:550;margin-top:3px}
+.iai-office .iai-doc-table tbody th{width:37%}
+.iai-doc-table td:last-child .iai-work-secondary{white-space:nowrap}
+.iai-doc-badges{display:flex;align-items:flex-start;flex-direction:column;gap:5px}
+.iai-doc-status{display:inline-flex;gap:5px;align-items:center;min-height:26px;padding:4px 8px;border-radius:6px;background:#e8f1f8;color:#184d71;font-size:.81rem;line-height:1.2;font-weight:700}
+.iai-doc-status svg{flex:none}
+.iai-doc-status--analyzed,.iai-doc-status--sent{background:#e2f3ed;color:#095344}
+.iai-doc-status--review,.iai-doc-status--erp-pending,.iai-doc-status--simulation-pending{background:#fff0d4;color:#744000}
+.iai-doc-status--order,.iai-doc-status--simulation{background:#efeafa;color:#553b81}
+@container iai-office-panel (max-width: 46rem) {
+    .iai-doc-table,.iai-doc-table tbody{display:block}
+    .iai-doc-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    .iai-doc-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 9px;border-top:1px solid var(--iai-line);padding:10px 12px}
+    .iai-office .iai-doc-table tbody th{width:auto;grid-column:1/-1}
+    .iai-doc-table :is(th,td){min-width:0;border:0;padding:0}
+    .iai-doc-table td:not(:last-child){display:flex;align-items:flex-start;gap:4px;flex-direction:column}
+    .iai-doc-table td:nth-child(2),.iai-doc-table td:last-child{grid-column:1/-1}
+    .iai-doc-table td:last-child{text-align:start}
+    .iai-doc-table .iai-office-mobile{display:inline;color:var(--office-muted);font-size:.79rem}
+}

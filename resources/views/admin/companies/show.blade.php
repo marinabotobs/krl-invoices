@@ -1,4 +1,4 @@
-@extends('adminlte::page')
+@extends('workspace.settings-layout')
 
 @section('title', $company->name)
 
@@ -49,6 +49,9 @@
 
                         <dt>ΑΦΜ</dt>
                         <dd>{{ $company->vat_number ?? '-' }}</dd>
+
+                        <dt>Κύριος ΚΑΔ / Δραστηριότητα</dt>
+                        <dd>{{ collect([$company->activity_code, $company->activity])->filter()->implode(' · ') ?: '-' }}</dd>
 
                         <dt>Κατάσταση</dt>
                         <dd>

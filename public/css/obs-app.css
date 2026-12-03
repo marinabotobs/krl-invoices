@@ -1,0 +1,46 @@
+/* ============================================================
+   InvoiceAI app (AdminLTE 3): light OBS touch only.
+   OBS blue as the primary colour, ink-navy sidebar, OBS-coloured
+   InvoiceAI mark in the brand link. No layout changes.
+   OBS blue #1571b8 · hover #0f5a96 · soft #e7f1fa · navy #0b1c2e
+   ============================================================ */
+
+/* links */
+a{color:#1571b8}
+a:hover{color:#0f5a96}
+
+/* primary */
+.btn-primary{background-color:#1571b8;border-color:#1571b8;color:#fff}
+.btn-primary:hover,.btn-primary:focus,.btn-primary.focus{background-color:#0f5a96;border-color:#0f5a96;color:#fff}
+.btn-primary:not(:disabled):not(.disabled):active,.btn-primary:not(:disabled):not(.disabled).active{background-color:#0c4a7c;border-color:#0c4a7c}
+.btn-primary:focus,.btn-primary.focus,.btn-outline-primary:focus{box-shadow:0 0 0 .2rem rgba(21,113,184,.35)}
+.btn-primary.disabled,.btn-primary:disabled{background-color:#1571b8;border-color:#1571b8}
+.btn-outline-primary{color:#1571b8;border-color:#1571b8}
+.btn-outline-primary:hover,.btn-outline-primary:not(:disabled):not(.disabled):active{background-color:#1571b8;border-color:#1571b8;color:#fff}
+.btn-link{color:#1571b8}
+.bg-primary,.badge-primary{background-color:#1571b8 !important;color:#fff}
+.text-primary{color:#1571b8 !important}
+.border-primary{border-color:#1571b8 !important}
+.alert-primary{background-color:#e7f1fa;border-color:#c4ddf1;color:#0c4a7c}
+.card-primary.card-outline{border-top-color:#1571b8}
+.card-primary:not(.card-outline)>.card-header{background-color:#1571b8}
+.card-primary:not(.card-outline)>.card-header,.card-primary:not(.card-outline)>.card-header a{color:#fff}
+.nav-pills .nav-link.active,.nav-pills .show>.nav-link{background-color:#1571b8}
+.page-item.active .page-link{background-color:#1571b8;border-color:#1571b8}
+.page-link{color:#1571b8}
+.progress-bar{background-color:#1571b8}
+.form-control:focus,.custom-select:focus{border-color:#57abe0;box-shadow:0 0 0 .2rem rgba(21,113,184,.2)}
+.custom-control-input:checked~.custom-control-label::before{background-color:#1571b8;border-color:#1571b8}
+.dropdown-item.active,.dropdown-item:active{background-color:#1571b8}
+
+/* sidebar: OBS ink-navy, active item in OBS blue */
+.main-sidebar.sidebar-dark-primary{background-color:#0b1c2e}
+.sidebar-dark-primary .nav-sidebar>.nav-item>.nav-link.active,
+.sidebar-light-primary .nav-sidebar>.nav-item>.nav-link.active{background-color:#1571b8;color:#fff;box-shadow:0 6px 16px -8px rgba(21,113,184,.8)}
+.sidebar-dark-primary .nav-treeview>.nav-item>.nav-link.active{background-color:rgba(255,255,255,.1);color:#fff}
+[class*=sidebar-dark] .brand-link{border-bottom-color:rgba(255,255,255,.12)}
+.layout-navbar-fixed .wrapper .sidebar-dark-primary .brand-link:not([class*=navbar]){background-color:#0b1c2e}
+
+/* brand: InvoiceAI mark (images/invoiceai-mark.svg) + wordmark */
+.brand-link .brand-image{opacity:1 !important;border-radius:0;box-shadow:none;max-height:32px;margin-top:-2px}
+.brand-link .brand-text b{font-weight:700}

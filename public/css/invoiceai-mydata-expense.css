@@ -1,0 +1,23 @@
+.iai-mydata-panel{margin-top:14px}
+.iai-mydata-fallback,.iai-mydata-docs{font-size:.84rem;color:#52657a}
+.iai-mydata-docs{margin:13px 0 0;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+.iai-mydata-docs a{color:#0f5a96;text-underline-offset:3px}
+.iai-mydata-editor>button{min-height:44px;font-size:.88rem}
+.iai-mydata-advice{margin:11px 0;font-size:.87rem;max-width:71ch;color:#52657a}
+.iai-mydata-rows{padding:0;list-style:none;margin:0;border:1px solid #dde5ed;border-radius:10px}
+.iai-mydata-rows>li+li{border-top:1px solid #dde5ed}
+.iai-mydata-row{min-width:0;margin:0;padding:14px;border:0}
+.iai-mydata-row-head{display:flex;align-items:start;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin-bottom:8px;overflow-wrap:anywhere}
+.iai-mydata-row-head h3{margin:0;color:#101e2e;font-size:.93rem}
+.iai-mydata-row-head div>span{display:block;color:#52657a;font-size:.82rem}
+.iai-mydata-amount{display:grid;font-size:.9rem;font-variant-numeric:tabular-nums;color:#0b6f66;font-weight:720}
+.iai-mydata-amount small,.iai-mydata-inputs small{font-size:.73rem;color:#52657a;font-weight:450}
+.iai-mydata-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px}
+.iai-mydata-inputs label{display:block;min-width:0;color:#334c64;font-weight:650;font-size:.77rem}
+.iai-mydata-inputs :is(select,input,textarea){display:block;width:100%;margin-top:4px;min-height:42px;padding:7px 9px;border:1px solid #aebed0;border-radius:7px;color:#101e2e;background:#fff;font:inherit;font-size:.86rem;font-weight:500;resize:vertical}
+.iai-mydata-inputs .iai-mydata-notes{grid-column:1/-1}
+.iai-mydata-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.iai-mydata-footer p{margin:0;color:#52657a;font-size:.86rem}
+.iai-mydata-message{display:block;margin-top:5px;color:#0b6f66;font-size:.84rem}
+.iai-mydata-message:empty{margin:0}
+@media(max-width:570px){.iai-mydata-inputs{grid-template-columns:minmax(0,1fr)}.iai-mydata-row{padding:11px}}

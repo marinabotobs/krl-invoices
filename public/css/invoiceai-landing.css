@@ -1,0 +1,194 @@
+/* InvoiceAI landing: OBS Technologies’ charcoal, blue and teal brand on a document-led surface. */
+.invoiceai-landing {
+    --landing-blue:#1571b8;
+    --landing-blue-deep:#0f5a96;
+    --landing-teal:#0e9488;
+    --landing-teal-ink:#0b6f66;
+    --landing-accent-soft:#e7f1fa;
+    --landing-charcoal:#0b1c2e;
+    --landing-charcoal-2:#10263c;
+    --landing-aqua:#a7eceb;
+    --landing-dark-copy:#b7c8d6;
+    --landing-dark-rule:#2a4357;
+    --landing-ai-gradient:linear-gradient(118deg,var(--landing-blue) 0%,#147a9e 55%,#0c7d74 100%);
+    --landing-navy:#101e2e;
+    --landing-copy:#52657a;
+    --landing-rule:#dde5ed;
+    --landing-paper:#f6f8fb;
+    --landing-radius:12px;
+    color:var(--landing-navy);
+}
+.invoiceai-landing ::selection {color:#132540;background:#c9dcff}
+.invoiceai-landing :focus-visible {outline:3px solid #1851d3;outline-offset:3px}
+.invoiceai-landing section[id] {scroll-margin-top:94px}
+.invoiceai-landing .arr {display:inline-flex}
+.invoiceai-landing .arr svg {width:18px;height:18px}
+.invoiceai-landing .topbar {backdrop-filter:none}
+.invoiceai-landing .topbar-row {gap:clamp(12px,2.4vw,36px);min-height:78px}
+.invoiceai-landing .topbar-quick {margin-left:0;gap:clamp(12px,1.9vw,28px)}
+.invoiceai-landing .topbar-actions {margin-left:auto;gap:8px}
+.invoiceai-landing .tq {font-size:12px;letter-spacing:.105em;text-transform:uppercase;color:#2a3b4e}
+.invoiceai-landing .topbar-lang {display:inline-flex;align-items:center;min-height:44px}
+.invoiceai-landing .topbar .btn {padding:9px 16px;min-height:42px;border-radius:999px}
+.invoiceai-landing .btn {border-radius:8px;box-shadow:none}
+.invoiceai-landing .btn-ai {background:var(--landing-ai-gradient);border-color:transparent;color:#fff}
+.invoiceai-landing .btn-ai:hover {background:var(--landing-blue-deep);filter:none}
+.invoiceai-landing .hero {
+    padding:clamp(49px,6.5vw,99px) 0;
+    background:
+        radial-gradient(ellipse at 87% 68%,#103346 0%,transparent 52%),
+        var(--landing-charcoal);
+    border-bottom:1px solid var(--landing-dark-rule);
+}
+.invoiceai-landing .hero::after {display:none}
+.invoiceai-landing .hero-top {
+    grid-template-columns:minmax(0,1.09fr) minmax(0,.91fr);
+    gap:clamp(26px,4vw,66px);
+}
+.invoiceai-landing .hero-copy h1 {
+    margin:0;
+    max-width:100%;
+    color:#f8fbff;
+    font-size:clamp(2.35rem,4vw,3.55rem);
+    font-weight:800;
+    line-height:1.04;
+    letter-spacing:-.04em;
+}
+.invoiceai-landing .hero-copy h1 .hl {display:block;color:var(--landing-aqua);background:none;background-clip:border-box;-webkit-text-fill-color:currentColor}
+.invoiceai-landing .hero-copy .lede {margin:19px 0 0;max-width:55ch;color:var(--landing-dark-copy);font-size:clamp(1rem,1.45vw,1.22rem);line-height:1.55}
+.invoiceai-landing .hero .cta-row {justify-content:flex-start;align-items:center;gap:19px;margin-top:24px}
+.invoiceai-landing .hero .btn-ai {background:var(--landing-ai-gradient);border-color:transparent}
+.invoiceai-landing .hero .btn-ai:hover {background:var(--landing-blue-deep)}
+.invoiceai-landing .hero .btn-lg {min-height:54px;padding:12px 23px;font-size:15px;border-radius:999px;box-shadow:0 10px 24px -11px #0e9488}
+.iai-landing-text-link {display:inline-flex;align-items:center;min-height:44px;color:#e0eaf2;font-weight:710;text-decoration:underline;text-underline-offset:4px}
+.invoiceai-landing .hero-bullets {margin:17px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:5px 16px}
+.invoiceai-landing .hero-bullets li {align-items:center;font-size:13px;font-weight:650;color:var(--landing-dark-copy);gap:6px}
+.invoiceai-landing .hero-bullets .tick {width:17px;height:17px;background:#133d49;color:var(--landing-aqua)}
+.invoiceai-landing .hero-bullets .tick svg {width:11px;height:11px}
+.invoiceai-landing .invoiceai-visual {min-width:0}
+.invoiceai-landing .iai-preview {border-radius:18px;border-color:#416179;box-shadow:0 22px 45px rgba(2,10,19,.45);background:var(--landing-charcoal-2);color:#eaf4fb;overflow:hidden}
+.invoiceai-landing .iai-windowbar,.invoiceai-landing .iai-windowfoot {background:#10263c;border-color:var(--landing-dark-rule);color:#e6f0f8}
+.invoiceai-landing .iai-previewgrid {background:#122d45;border-color:var(--landing-dark-rule)}
+.invoiceai-landing .iai-source,.invoiceai-landing .iai-result {border-color:var(--landing-dark-rule);background:#122d45}
+.invoiceai-landing .iai-overline {color:#b9d1e4}
+.invoiceai-landing .iai-paper {color:#101e2e}
+.invoiceai-landing .iai-static-values {background:#152d42;color:#eaf4fb}
+.invoiceai-landing .iai-static-values dd {color:#f7fbff}
+.invoiceai-landing .iai-static-values dt {color:#b9d1e4}
+.invoiceai-landing .iai-static-values>div {border-color:var(--landing-dark-rule)}
+.invoiceai-landing .iai-field-list dd,.invoiceai-landing .iai-sample-primary {color:#101e2e}
+.invoiceai-landing .iai-field-list .iai-amount,.invoiceai-landing .iai-paperline--total {color:var(--landing-blue-deep)}
+.invoiceai-landing .iai-preview .iai-sample-primary {background:var(--landing-ai-gradient);color:#fff}
+.invoiceai-landing .iai-preview .iai-empty {color:#b9d1e4;border-color:#658299}
+.invoiceai-landing .iai-preview .iai-empty.is-running {background:#173853;color:#dceffc}
+.invoiceai-landing .iai-preview .iai-notice {color:#b1efe3}
+.invoiceai-landing .hero :focus-visible {outline-color:var(--landing-aqua)}
+.invoiceai-landing .hero .iai-result :focus-visible,.invoiceai-landing .hero .iai-windowfoot :focus-visible {outline-offset:3px}
+.invoiceai-landing .iai-windowbar {min-height:48px;padding:9px 15px;font-size:14px}
+.invoiceai-landing .iai-dots {display:none}
+.invoiceai-landing .iai-chip {border-radius:5px;font-size:11px}
+.invoiceai-landing .iai-source,.invoiceai-landing .iai-result {padding:16px;gap:11px}
+.invoiceai-landing .iai-overline {font-size:12px;min-height:20px}
+.invoiceai-landing .iai-source {background:#18354c}
+.invoiceai-landing .iai-paper {padding:14px;gap:8px;border-radius:6px}
+.invoiceai-landing .iai-paper>strong {font-size:17px}
+.invoiceai-landing .iai-paper>small,.invoiceai-landing .iai-paperparty,.invoiceai-landing .iai-paperline {font-size:11px}
+.invoiceai-landing .iai-paperline--total {font-size:14px}
+.invoiceai-landing .iai-stamp {font-size:10px}
+.invoiceai-landing .iai-previewgrid {grid-template-columns:1fr 1fr}
+.invoiceai-landing .iai-tabs button[aria-pressed=true] {color:var(--landing-blue-deep)}
+.invoiceai-landing .iai-docIcon {background:var(--landing-accent-soft);color:var(--landing-blue-deep)}
+.invoiceai-landing .iai-stamp {background:var(--landing-accent-soft);color:var(--landing-blue-deep)}
+.invoiceai-landing .iai-tabs {border-radius:6px}
+.invoiceai-landing .iai-tabs button {font-size:13px;min-height:36px}
+.invoiceai-landing .iai-field-list {gap:0;margin:0;background:#fff;border:1px solid var(--landing-rule);border-radius:6px}
+.invoiceai-landing .iai-field-list>div {border:0;border-bottom:1px solid #e6edf7;border-radius:0;padding:7px 9px}
+.invoiceai-landing .iai-field-list>div:last-child {border-bottom:0}
+.invoiceai-landing .iai-field-list dt {font-size:11px}
+.invoiceai-landing .iai-field-list dd {font-size:13px}
+.invoiceai-landing .iai-windowfoot {font-size:11px}
+.invoiceai-landing .iai-rerun,.invoiceai-landing .iai-sample-primary {min-height:36px}
+.iai-proof-caption {margin:10px 0 0;color:var(--landing-dark-copy);font-size:13px;line-height:1.4}
+.iai-demo-page .iai-static-sample {max-width:650px;margin-inline:auto}
+.invoiceai-landing .band {padding-block:clamp(48px,6.5vw,95px)}
+.invoiceai-landing .sec-head {margin-bottom:26px}
+.invoiceai-landing .sec-head .h-xl {color:var(--landing-navy);letter-spacing:-.036em;font-size:clamp(1.95rem,3.8vw,3.45rem);text-wrap:balance}
+.invoiceai-landing .sec-head .lede {margin-top:8px;color:var(--landing-copy);max-width:60ch}
+.invoiceai-landing .steps {gap:clamp(16px,3vw,39px)}
+.invoiceai-landing .step {padding:14px 0 6px;border:0;border-top:1px solid #a2bbc9;border-radius:0;box-shadow:none;background:transparent}
+.invoiceai-landing .step:hover,.invoiceai-landing .feat:hover {transform:none;box-shadow:none}
+.invoiceai-landing .step__top {margin-bottom:12px}
+.invoiceai-landing .step__n {color:var(--landing-blue);font-size:19px;background:none;border:0;padding:0}
+.invoiceai-landing .step__ico,.invoiceai-landing .fi {width:37px;height:37px;border-radius:7px;color:var(--landing-blue);background:#e7f1fa;border-color:#dde5ed}
+.invoiceai-landing .step__ico {display:grid;place-items:center;flex:none}
+.invoiceai-landing .step__ico svg {display:block;width:22px;height:22px}
+.invoiceai-landing .step h3,.invoiceai-landing .feat h3 {color:var(--landing-navy);font-weight:750}
+.invoiceai-landing .step p,.invoiceai-landing .feat p {color:var(--landing-copy)}
+.invoiceai-landing #integrations {background:var(--landing-paper)}
+.invoiceai-landing .iai-int {align-items:stretch}
+.invoiceai-landing .iai-int .card {border:0;border-radius:0;background:transparent;box-shadow:none;padding:10px 12px 10px 0}
+.invoiceai-landing .iai-int__list li .ico {background:#e7f1fa;color:var(--landing-blue);border-radius:6px}
+.invoiceai-landing .iai-int__list a {overflow-wrap:anywhere}
+.invoiceai-landing .iai-addon {background:var(--landing-charcoal);color:#fff;border:0;border-radius:var(--landing-radius);box-shadow:none;padding:clamp(20px,3.5vw,36px)}
+.invoiceai-landing .iai-addon__title {color:#fff;font-size:clamp(1.35rem,2.5vw,2rem);line-height:1.22}
+.invoiceai-landing .iai-addon__tag {border-radius:4px;color:#e1edff;border:1px solid #8199bb;background:transparent}
+.invoiceai-landing .iai-addon__erps {gap:7px}
+.invoiceai-landing .iai-addon__erps li {border-radius:5px;font-size:12px;background:#17344e;color:#fff;border-color:#476178}
+.invoiceai-landing .iai-addon__text {color:#e7f1fa}
+.invoiceai-landing .feat-grid {padding:0;list-style:none;gap:0 30px}
+.invoiceai-landing .feat {
+    display:grid;grid-template-columns:37px minmax(0,1fr);grid-template-rows:auto 1fr;
+    column-gap:12px;padding:18px 0;background:none;border:0;border-top:1px solid var(--landing-rule);border-radius:0;box-shadow:none;
+}
+.invoiceai-landing .feat .fi {grid-row:1 / 3;margin:0}
+.invoiceai-landing .feat h3,.invoiceai-landing .feat p {grid-column:2;margin:0}
+.invoiceai-landing .feat p {margin-top:5px}
+.invoiceai-landing .iai-note {border-radius:7px;background:#e7f1fa;border:1px solid #c6d9e7}
+.invoiceai-landing .iai-plan {border-radius:var(--landing-radius);box-shadow:none}
+.invoiceai-landing .iai-plan--featured {border:2px solid #1571b8;box-shadow:none;background:#fff}
+.invoiceai-landing .iai-plan__badge {background:#e3f4f1;color:var(--landing-teal-ink);border-radius:5px}
+.invoiceai-landing .iai-plan__price b,.invoiceai-landing .iai-field-list dd {font-variant-numeric:tabular-nums}
+.invoiceai-landing .iai-pricing-notes .iai-trial {border-radius:7px}
+.invoiceai-landing .iai-faq-section .wrap-wide {display:grid;grid-template-columns:.73fr 1.27fr;gap:clamp(22px,6vw,90px)}
+.invoiceai-landing .faq-list {width:100%;max-width:none;gap:0;margin:0}
+.invoiceai-landing .faq-item {border:0;border-top:1px solid var(--landing-rule);background:none;border-radius:0}
+.invoiceai-landing .faq-item:last-child {border-bottom:1px solid var(--landing-rule)}
+.invoiceai-landing .faq-q,.invoiceai-landing .faq-a {padding-left:0}
+.invoiceai-landing .faq-q {color:var(--landing-navy)}
+.invoiceai-landing .final-cta {background:var(--landing-charcoal);padding-block:clamp(48px,7vw,91px)}
+.invoiceai-landing .final-cta .glow {display:none}
+.invoiceai-landing .final-cta .btn-ai {background:var(--landing-ai-gradient);color:#fff !important;border-color:transparent;border-radius:999px}
+.invoiceai-landing .final-cta :focus-visible,.invoiceai-landing .iai-addon :focus-visible {outline-color:#a9cbff}
+@media (max-width:940px) {
+    .invoiceai-landing .hero-top {grid-template-columns:minmax(0,1fr)}
+    .invoiceai-landing .hero-copy h1 {max-width:100%}
+    .invoiceai-landing .hero-copy .lede {max-width:66ch}
+    .invoiceai-landing .invoiceai-visual {max-width:720px;width:100%;margin-inline:0}
+}
+@media (max-width:690px) {
+    .invoiceai-landing .topbar {position:relative}
+    .invoiceai-landing .topbar-row {gap:6px;min-height:60px}
+    .invoiceai-landing .hero .cta-row {gap:6px 15px;flex-wrap:wrap}
+    .invoiceai-landing .iai-faq-section .wrap-wide {grid-template-columns:minmax(0,1fr);gap:0}
+    .invoiceai-landing .hero-copy h1 {max-width:100%;text-wrap:initial}
+    .invoiceai-landing .step {padding-top:12px}
+}
+@media (max-width:470px) {
+    .invoiceai-landing .iai-previewgrid {grid-template-columns:minmax(0,1fr)}
+    .invoiceai-landing .iai-source,.invoiceai-landing .iai-result {padding:12px}
+    .invoiceai-landing .iai-paper {position:relative;gap:5px;padding:10px}
+    .invoiceai-landing .iai-paperhead {position:absolute;inset:10px 10px auto auto;margin:0}
+    .invoiceai-landing .iai-docIcon {display:none}
+    .invoiceai-landing .iai-paperline {padding-top:4px}
+    .invoiceai-landing .hero .btn-lg {min-height:46px;padding:10px 14px}
+    .invoiceai-landing .hero-copy h1 {font-size:clamp(1.9rem,8vw,2.5rem)}
+    .invoiceai-landing .iai-windowfoot {align-items:center}
+}
+@media (prefers-reduced-motion:reduce) {
+    .invoiceai-landing *, .invoiceai-landing *::after {scroll-behavior:auto !important;transition:none !important}
+}
+@media (max-width:350px) {
+    .invoiceai-landing .hero-copy h1 .hl {display:inline}
+    .invoiceai-landing .topbar .iai-lockup__obs,
+    .invoiceai-landing .topbar .iai-lockup__sep {display:none}
+}

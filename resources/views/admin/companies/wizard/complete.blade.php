@@ -1,4 +1,4 @@
-@extends('adminlte::page')
+@extends('workspace.settings-layout')
 
 @section('title', 'Η εταιρεία δημιουργήθηκε επιτυχώς')
 

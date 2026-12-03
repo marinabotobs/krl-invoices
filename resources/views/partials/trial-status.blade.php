@@ -1,8 +1,11 @@
 {{-- Local free trial status (Greek-only app). Shown only when the trial governs uploads (no active paid subscription). --}}
 @php
-    $trial = isset($company) && $company ? $company->governingTrial() : null;
+    $unlimitedPreview = \App\Services\SoftoneGateway::unlimitedPreviewUploads(auth()->user(), (int) ($company?->id ?? 0));
+    $trial = !$unlimitedPreview && isset($company) && $company ? $company->governingTrial() : null;
 @endphp
-@if($trial)
+@if($unlimitedPreview)
+    <p class="iai-alert iai-alert--info" data-trial-status="unlimited">Ιδιωτική προεπισκόπηση · Τιμολόγια χωρίς όριο</p>
+@elseif($trial)
     @php
         $expired = $trial->isExpired();
         $full = ! $expired && $trial->remaining() <= 0;

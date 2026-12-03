@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\AccountingClientController;
 use App\Http\Controllers\Admin\CompanyWizardController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\StripeConnectController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\ApiTokenController;
@@ -8,15 +10,23 @@ use App\Http\Controllers\Auth\SubscriptionRegistrationController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\InvoiceCsvExportController;
+use App\Http\Controllers\InvoiceWorkspaceController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\SoftoneController;
 use App\Http\Controllers\Webhooks\StripeWebhookController;
 use App\Http\Controllers\WhatsAppSettingsController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/sitemap.xml', SitemapController::class)->name('seo.sitemap');
 
 // Public pages: Greek (default) at /, English under /en.
 // Each English route is the Greek route name + ".en" (see lroute() in app/helpers.php).
 Route::view('/', 'welcome')->name('home')->defaults('locale', 'el');
 Route::view('/en', 'welcome')->name('home.en')->defaults('locale', 'en');
+Route::view('/demo', 'demo')->name('demo')->defaults('locale', 'el');
+Route::view('/en/demo', 'demo')->name('demo.en')->defaults('locale', 'en');
 
 foreach (['terms', 'privacy', 'cookies', 'contact'] as $page) {
     Route::view('/'.$page, 'legal.'.$page)->name('legal.'.$page)->defaults('locale', 'el');
@@ -34,22 +44,52 @@ Route::get('/lang/{locale}', function (string $locale) {
     return redirect()->back(fallback: $locale === 'en' ? route('home.en') : route('home'));
 })->name('locale.switch');
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('/dashboard', InvoiceWorkspaceController::class)->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
+    Route::get('/accounting/clients', [AccountingClientController::class, 'index'])->name('accounting.clients.index');
+    Route::post('/accounting/clients', [AccountingClientController::class, 'store'])->middleware('throttle:20,1')->name('accounting.clients.store');
+    Route::get('/accounting/clients/{client}/mydata', [\App\Http\Controllers\ClientMydataSandboxController::class, 'show'])
+        ->whereNumber('client')->name('accounting.clients.mydata');
+    Route::put('/accounting/clients/{client}/mydata', [\App\Http\Controllers\ClientMydataSandboxController::class, 'update'])
+        ->whereNumber('client')->middleware('throttle:8,1')->name('accounting.clients.mydata.update');
+    Route::post('/accounting/clients/{client}/mydata', [\App\Http\Controllers\ClientMydataSandboxController::class, 'fetch'])
+        ->whereNumber('client')->middleware('throttle:4,1')->name('accounting.clients.mydata.fetch');
+
+    Route::post('/accounting/clients/{client}/mydata/reset-demo', \App\Http\Controllers\ResetMydataSandboxCopiesController::class)
+        ->middleware('throttle:2,1')->name('accounting.clients.mydata.reset-demo');
+
+    Route::get('/accounting/mydata/preview', \App\Http\Controllers\MydataIncomingPreviewController::class)->name('accounting.mydata.preview');
+
+    Route::prefix('/accounting/clients/{client}/pdf-batches')->name('accounting.clients.pdf-batches.')->controller(\App\Http\Controllers\InvoicePdfBatchController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('throttle:5,1')->name('store');
+        Route::get('/{batch}', 'show')->name('show');
+        Route::get('/{batch}/status', 'status')->middleware('throttle:40,1')->name('status');
+        Route::post('/{batch}/confirm', 'confirm')->middleware('throttle:5,1')->name('confirm');
+        Route::get('/{batch}/file/{part?}', 'download')->name('download');
+        Route::delete('/{batch}', 'destroy')->name('destroy');
+    });
+
     // Invoice routes
     Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
     Route::get('/invoices/create', [InvoiceController::class, 'create'])->name('invoices.create');
     Route::post('/invoices', [InvoiceController::class, 'store'])->name('invoices.store');
+    Route::get('/invoices/export.csv', [InvoiceCsvExportController::class, '__invoke'])->middleware('throttle:10,1')->name('invoices.export');
     Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
+    Route::post('/invoices/{invoice}/mydata/ai-draft', \App\Http\Controllers\MydataExpenseAiController::class)
+        ->middleware('throttle:4,1')->name('invoices.mydata.ai-draft');
     Route::get('/invoices/{invoice}/file', [InvoiceController::class, 'file'])->name('invoices.file');
     Route::delete('/invoices/{invoice}', [InvoiceController::class, 'destroy'])->name('invoices.destroy');
+
+    Route::get('/company/softone', [SoftoneController::class, 'index'])->name('company.softone');
+    Route::put('/company/softone', [SoftoneController::class, 'update'])->name('company.softone.update');
+    Route::post('/company/softone/test', [SoftoneController::class, 'test'])->middleware('throttle:5,1')->name('company.softone.test');
+    Route::post('/invoices/{invoice}/softone', [SoftoneController::class, 'send'])->middleware('throttle:8,1')->name('invoices.softone.send');
 
     // API Token routes
     Route::get('/api-tokens', [ApiTokenController::class, 'index'])->name('api.tokens.index');
@@ -60,6 +100,21 @@ Route::middleware('auth')->group(function () {
     Route::get('/api-documentation', function () {
         return view('api-documentation.index');
     })->name('api.documentation');
+
+    Route::get('/api-documentation/openapi.json', function () {
+        return response()->file(base_path('docs/invoiceai.openapi.json'), [
+            'Content-Type' => 'application/json; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    })->name('api.documentation.openapi');
+    Route::get('/api-documentation/markdown', function () {
+        return response()->download(base_path('docs/INVOICEAI_API.md'), 'InvoiceAI-API.md', [
+            'Content-Type' => 'text/markdown; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    })->name('api.documentation.markdown');
 
     // Company settings (for regular users)
     Route::get('/company/settings', [CompanyController::class, 'settings'])->name('company.settings');
@@ -86,10 +141,7 @@ Route::middleware('auth')->group(function () {
 
 // Super Admin routes
 Route::middleware(['auth', 'super_admin'])->prefix('admin')->name('admin.')->group(function () {
-    // Admin dashboard redirect
-    Route::get('/', function () {
-        return redirect()->route('admin.companies.index');
-    });
+    Route::get('/', AdminDashboardController::class)->name('dashboard');
 
     // Company management
     Route::get('/companies', [CompanyController::class, 'index'])->name('companies.index');
@@ -114,6 +166,10 @@ Route::middleware(['auth', 'super_admin'])->prefix('admin')->name('admin.')->gro
     Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
     Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
     Route::post('/users/{user}/impersonate', [UserController::class, 'impersonate'])->name('users.impersonate');
+
+    Route::get('/mydata/sandbox', \App\Http\Controllers\Admin\MydataSandboxController::class)->name('mydata.sandbox');
+    Route::post('/mydata/sandbox', \App\Http\Controllers\Admin\MydataSandboxController::class)
+        ->middleware('throttle:4,1')->name('mydata.sandbox.fetch');
 
     // Stripe settings
     Route::get('/stripe/setup', [StripeConnectController::class, 'setup'])->name('stripe.setup');

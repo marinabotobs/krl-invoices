@@ -1,3 +1,23 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* OBS design system accents for the Tailwind (auth) pages; tokens in public/css/obs-base.css. */
+@layer components {
+    .obs-auth-panel {
+        background:
+            radial-gradient(60% 55% at 12% 4%, rgba(21, 113, 184, 0.38), transparent 65%),
+            radial-gradient(50% 50% at 92% 100%, rgba(14, 148, 136, 0.26), transparent 65%),
+            linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+            #0b1c2e;
+        background-size: auto, auto, 32px 32px, 32px 32px, auto;
+    }
+    .obs-btn-ai {
+        background: linear-gradient(118deg, #1571b8 0%, #1a8fb4 55%, #0e9488 100%);
+        box-shadow: 0 12px 32px -12px rgba(14, 148, 136, 0.5);
+    }
+    .obs-btn-ai:hover {
+        filter: brightness(1.06);
+    }
+}

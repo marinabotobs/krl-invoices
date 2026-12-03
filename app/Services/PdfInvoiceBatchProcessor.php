@@ -1,0 +1,132 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\InvoicePdfBatch;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Symfony\Component\Process\Process;
+use Throwable;
+
+final class PdfInvoiceBatchProcessor
+{
+    public const MAX_PAGES = 200;
+
+    public static function available(int $company): bool
+    {
+        if (! config('invoice-pdf-batches.enabled') || ! SoftoneGateway::demo($company)) {
+            return false;
+        }
+        foreach (['pdfinfo', 'pdftotext', 'pdfseparate', 'pdfunite'] as $name) {
+            if (! is_executable(self::binary($name))) return false;
+        }
+
+        return true;
+    }
+
+    private static function binary(string $name): string
+    {
+        return rtrim((string) config('invoice-pdf-batches.bin_dir'), '/').'/'.$name;
+    }
+
+    public function detect(InvoicePdfBatch $batch): void
+    {
+        $disk = Storage::disk('local');
+        $folder = $disk->path($batch->directory());
+        $original = $folder.'/source.pdf';
+        $info = $this->run(['pdfinfo', $original], 12);
+        if (! preg_match('/^Pages:\s*([0-9]+)\s*$/m', $info, $m)) throw new RuntimeException('Invalid PDF.');
+        $pages = (int) $m[1];
+        if ($pages < 1 || $pages > self::MAX_PAGES) throw new RuntimeException('Unsupported page count.');
+        $batch->update(['pages' => $pages]);
+
+        try {
+            $text = $this->run(['pdftotext','-layout','-enc','UTF-8',$original,'-'], 40);
+            $embedded = explode("\f", $text);
+        } catch (Throwable) {
+            $embedded = [];
+        }
+
+        $markers = [];
+        for ($i = 1; $i <= $pages; $i++) {
+            $page = $embedded[$i - 1] ?? '';
+            $marker = PdfInvoiceBoundaries::markers($page);
+            if ($marker['number'] === null && $marker['page'] === null && mb_strlen(trim($page)) < 100) {
+                try {
+                    $marker = PdfInvoiceBoundaries::markers($this->ocr($original, $folder, $i));
+                } catch (Throwable) {
+                    // Unknown boundaries remain flagged; never infer a split from an OCR failure.
+                }
+            }
+            $markers[] = $marker;
+            if ($i % 5 === 0 || $i === $pages) {
+                $batch->update(['processed_pages' => $i]);
+            }
+        }
+        $plan = PdfInvoiceBoundaries::propose($markers);
+        $batch->update(['state' => 'review', 'ranges' => $plan['ranges'], 'review_pages' => $plan['review']]);
+    }
+
+    public function split(InvoicePdfBatch $batch): void
+    {
+        $disk = Storage::disk('local');
+        $folder = $disk->path($batch->directory());
+        $folderOut = $batch->directory().'/output';
+        $disk->makeDirectory($folderOut);
+        $size = 0;
+        try {
+            foreach ($batch->ranges as $i => [$first, $last]) {
+                $parts = [];
+                try {
+                    $scratchBytes = 0;
+                    for ($p = $first; $p <= $last; $p++) {
+                        $this->run(['pdfseparate', '-f', (string) $p, '-l', (string) $p, $folder.'/source.pdf', $folder.'/part-%d.pdf'], 15);
+                        $fragment = $folder.'/part-'.$p.'.pdf';
+                        $bytes = filesize($fragment);
+                        if ($bytes === false || $bytes < 1 || ($scratchBytes += $bytes) > 80 * 1024 * 1024) {
+                            throw new RuntimeException('Intermediate output too large.');
+                        }
+                        $parts[] = $fragment;
+                    }
+                    $final = $disk->path($folderOut.'/'.($i + 1).'.pdf');
+                    $this->run(['pdfunite', ...$parts, $final], 35);
+                    $bytes = filesize($final);
+                    if ($bytes === false || $bytes < 1 || ($size += $bytes) > 160 * 1024 * 1024) {
+                        throw new RuntimeException('Output too large.');
+                    }
+                } finally {
+                    foreach (glob($folder.'/part-*.pdf') ?: [] as $part) @unlink($part);
+                }
+            }
+            $batch->update(['state' => 'ready']);
+        } catch (Throwable $e) {
+            $disk->deleteDirectory($folderOut);
+            throw $e;
+        }
+    }
+
+    private function ocr(string $source, string $folder, int $page): string
+    {
+        $binary = config('softone.local_scan_binary');
+        if (PHP_OS_FAMILY !== 'Darwin' || ! is_string($binary) || ! is_executable($binary)) return '';
+        $temp = $folder.'/ocr-'.$page.'.pdf';
+        try {
+            $this->run(['pdfseparate','-f',(string) $page,'-l',(string) $page,$source,$folder.'/ocr-%d.pdf'], 10);
+            $process = new Process([$binary, $temp], env: ['LC_ALL' => 'C'], timeout: 14);
+            $result = json_decode($process->mustRun()->getOutput(), true, 12, JSON_THROW_ON_ERROR);
+            $lines = $result[0]['text'] ?? [];
+
+            return is_array($lines) ? implode("\n", array_filter($lines, 'is_string')) : '';
+        } finally {
+            @unlink($temp);
+        }
+    }
+
+    private function run(array $args, int $timeout): string
+    {
+        $args[0] = self::binary($args[0]);
+        $process = new Process($args, env: ['LC_ALL' => 'C'], timeout: $timeout);
+
+        return $process->mustRun()->getOutput();
+    }
+}

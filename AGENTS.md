@@ -18,8 +18,12 @@ Codebase facts for agents working on this repo (verified 2026-11-14).
 - `packages/obstechnologies/invoiceai` exists only untracked on the server and is NOT installed; don't add it to composer.json without review.
 
 ## Stack
-- Laravel 12, Breeze (auth controllers), AdminLTE (`jeroennoten/laravel-adminlte`) for the logged-in area, Tailwind for auth pages,
-  Bootstrap/AdminLTE CSS for the landing page (`public/css/landing.css`).
+- Laravel 12, Breeze (auth controllers), AdminLTE (`jeroennoten/laravel-adminlte`) for the logged-in area, Tailwind for auth pages.
+- Public pages (home, legal, contact) use the OBS design system (from the new OBS site, 2026-11-14), plain static CSS without a build step:
+  `public/css/obs-base.css` (self-hosted Commissioner/JetBrains Mono in `public/fonts/obs`, tokens, «InvoiceAI by OBS Technologies» lockup),
+  `public/css/obs-site.css` (components), shared partials `partials/site-header|site-footer|site-assets|brand-lockup|obs-icon`.
+  Auth pages: Tailwind `obs-*` colours (`tailwind.config.js`) + `obs-base.css`. App: `public/css/obs-app.css` (OBS primary colour, sidebar, brand mark only).
+  Assets are local; never hotlink fonts/CSS from the OBS site or a font CDN.
 - AI extraction: `app/Services/ClaudeInvoiceExtractor.php` (Anthropic PHP SDK, model from `CLAUDE_MODEL`).
 - Billing: Stripe Checkout + Billing Portal (`app/Services/StripeService.php`); Stripe credentials are stored in DB (`stripe_settings`), not `.env`.
 - Multi-tenant: `BelongsToCompany` trait + `CompanyScope` global scope on invoices. The scope **fails closed**: no company context →
@@ -44,7 +48,9 @@ Codebase facts for agents working on this repo (verified 2026-11-14).
   and `/api/invoices/{id}/file` (Sanctum). Legacy files on the `public` disk are still readable until `php artisan invoices:privatize-files --apply` is run.
 - Do not log invoice content or model responses (personal data).
 - Only strictly necessary cookies exist (session, XSRF-TOKEN, remember_web_*). Adding analytics/marketing requires an opt-in consent mechanism first.
-- Landing page must not contain unverified claims (accuracy %, customer counts, testimonials, guarantees, native ERP connectors, "Most Popular").
+- Landing page must not contain unverified claims (accuracy %, customer counts, testimonials, guarantees, ERP connectors included in a plan, "Most Popular").
+  ERP connectors (Soft1, Pylon, Galaxy, Prosvasis Go, Epsilon Smart) are a **paid add-on set up by OBS on request** (owner request 2026-11-14):
+  describe them only that way, with the contact CTA, never as part of a plan (`tests/Feature/ObsDesignTest.php`).
   The free trial below is a real, server-enforced feature (owner-approved 2026-11-14); describe it only with its exact terms.
   Plan feature lists are fixed in the views; the DB `plans.features` column holds legacy English marketing items and is not displayed.
 - Screenshots/QA: `public` served with `php -S`, Playwright (`playwright-core` from the OpenClaw install + system Chrome); AdminLTE pages need a tall viewport, not fullPage.

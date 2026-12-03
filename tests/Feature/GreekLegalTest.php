@@ -63,20 +63,20 @@ class GreekLegalTest extends TestCase
     {
         $el = $this->get('/');
         $el->assertOk()
-            ->assertSee('<title>Αυτόματη καταχώρηση τιμολογίων με AI | InvoiceAI</title>', false)
-            ->assertSee('<link rel="canonical" href="'.url('/').'">', false)
-            ->assertSee('<link rel="alternate" hreflang="el" href="'.url('/').'">', false)
-            ->assertSee('<link rel="alternate" hreflang="en" href="'.url('/en').'">', false)
-            ->assertSee('<link rel="alternate" hreflang="x-default" href="'.url('/').'">', false)
+            ->assertSee('<title>Εξαγωγή δεδομένων τιμολογίων με AI | InvoiceAI</title>', false)
+            ->assertSee('<link rel="canonical" href="'.\App\Support\PublicSeo::asset('/').'">', false)
+            ->assertSee('<link rel="alternate" hreflang="el" href="'.\App\Support\PublicSeo::asset('/').'">', false)
+            ->assertSee('<link rel="alternate" hreflang="en" href="'.\App\Support\PublicSeo::asset('/en').'">', false)
+            ->assertSee('<link rel="alternate" hreflang="x-default" href="'.\App\Support\PublicSeo::asset('/').'">', false)
             ->assertSee('από την <a href="https://obstechnologies.gr"', false);
 
         $en = $this->get('/en');
         $en->assertOk()
             ->assertSee('<html lang="en">', false)
-            ->assertSee('<title>Automated invoice data entry with AI | InvoiceAI</title>', false)
-            ->assertSee('<link rel="canonical" href="'.url('/en').'">', false)
-            ->assertSee('<link rel="alternate" hreflang="el" href="'.url('/').'">', false)
-            ->assertSee('<link rel="alternate" hreflang="en" href="'.url('/en').'">', false)
+            ->assertSee('<title>AI Invoice Data Extraction | InvoiceAI</title>', false)
+            ->assertSee('<link rel="canonical" href="'.\App\Support\PublicSeo::asset('/en').'">', false)
+            ->assertSee('<link rel="alternate" hreflang="el" href="'.\App\Support\PublicSeo::asset('/').'">', false)
+            ->assertSee('<link rel="alternate" hreflang="en" href="'.\App\Support\PublicSeo::asset('/en').'">', false)
             ->assertSee('InvoiceAI by <a href="https://obstechnologies.gr"', false)
             ->assertSee(url('/en/terms'), false)
             ->assertDontSee('Αυτόματη καταχώρηση');
@@ -92,12 +92,12 @@ class GreekLegalTest extends TestCase
             $this->get('/en/'.$page)->assertOk()
                 ->assertSee('<html lang="en">', false)
                 ->assertSee($heading)
-                ->assertSee('<link rel="canonical" href="'.url('/en/'.$page).'">', false)
-                ->assertSee('<link rel="alternate" hreflang="el" href="'.url('/'.$page).'">', false)
+                ->assertSee('<link rel="canonical" href="'.\App\Support\PublicSeo::asset('/en/'.$page).'">', false)
+                ->assertSee('<link rel="alternate" hreflang="el" href="'.\App\Support\PublicSeo::asset('/'.$page).'">', false)
                 ->assertSee('EL801807920');
 
             $this->get('/'.$page)->assertOk()
-                ->assertSee('<link rel="alternate" hreflang="en" href="'.url('/en/'.$page).'">', false);
+                ->assertSee('<link rel="alternate" hreflang="en" href="'.\App\Support\PublicSeo::asset('/en/'.$page).'">', false);
         }
     }
 
@@ -328,7 +328,8 @@ class GreekLegalTest extends TestCase
     private function registration(Plan $plan): array
     {
         return [
-            'name' => 'Synthetic User', 'email' => 'synthetic-user@example.test', 'company_name' => 'Synthetic Co',
+            'name' => 'Synthetic User', 'email' => 'synthetic-user@example.test', 'company_name' => 'Synthetic Co', 'vat_number' => '000000012',
+            'company_address' => 'Fixture Street 1', 'activity' => 'Fixture services',
             'password' => 'Synthetic-Pass-2026!', 'password_confirmation' => 'Synthetic-Pass-2026!', 'plan_id' => $plan->id,
         ];
     }

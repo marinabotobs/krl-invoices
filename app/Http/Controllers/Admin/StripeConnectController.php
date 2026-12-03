@@ -8,6 +8,8 @@ use App\Models\StripeSettings;
 use App\Services\StripeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class StripeConnectController extends Controller
 {
@@ -16,21 +18,25 @@ class StripeConnectController extends Controller
      */
     public function setup()
     {
-        $settings = StripeSettings::getInstance();
-        $stripeService = new StripeService();
+        $settings = StripeSettings::query()->first();
 
-        $connectionStatus = null;
-        if ($settings->isConfigured()) {
-            $connectionStatus = $stripeService->testConnection();
-        }
+        $state = [
+            'hasPublic' => filled($settings?->stripe_publishable_key),
+            'hasSecret' => filled($settings?->stripe_secret_key),
+            'hasWebhook' => filled($settings?->stripe_webhook_secret),
+            'verified' => $settings?->isConfigured() ?? false,
+            'mode' => $settings?->livemode,
+            'account' => $settings?->account_details['business_name'] ?? null,
+            'accountId' => $settings?->account_details['account_id'] ?? null,
+        ];
 
-        return view('admin.stripe.setup', compact('settings', 'connectionStatus'));
+        return response()->view('admin.stripe.setup', compact('state'))->header('Cache-Control', 'private, no-store');
     }
 
     /**
      * Redirect to Stripe Connect OAuth.
      */
-    public function connect()
+    public function connect(Request $request)
     {
         $clientId = config('services.stripe.client_id');
         
@@ -39,7 +45,10 @@ class StripeConnectController extends Controller
                 ->with('error', 'Το Stripe Client ID δεν έχει ρυθμιστεί. Προσθέστε το STRIPE_CLIENT_ID στο αρχείο .env.');
         }
 
+        $state = Str::random(48);
+        $request->session()->put('stripe_connect_state', $state);
         $params = http_build_query([
+            'state' => $state,
             'response_type' => 'code',
             'client_id' => $clientId,
             'scope' => 'read_write',
@@ -54,9 +63,15 @@ class StripeConnectController extends Controller
      */
     public function callback(Request $request)
     {
+        $expectedState = $request->session()->pull('stripe_connect_state');
+        $state = $request->query('state');
+        if (! is_string($expectedState) || ! is_string($state) || ! hash_equals($expectedState, $state)) {
+            return redirect()->route('admin.stripe.setup')->with('error', 'Η εξουσιοδότηση Stripe δεν είναι έγκυρη. Ξεκινήστε ξανά.');
+        }
+
         if ($request->has('error')) {
             return redirect()->route('admin.stripe.setup')
-                ->with('error', $request->error_description ?? 'Η εξουσιοδότηση ακυρώθηκε ή απέτυχε.');
+                ->with('error', 'Η εξουσιοδότηση ακυρώθηκε ή απέτυχε.');
         }
 
         $code = $request->code;
@@ -73,7 +88,7 @@ class StripeConnectController extends Controller
         ]);
 
         if (!$response->successful()) {
-            $error = $response->json('error_description') ?? 'Η σύνδεση με το Stripe απέτυχε.';
+            $error = 'Η σύνδεση με το Stripe απέτυχε.';
             return redirect()->route('admin.stripe.setup')
                 ->with('error', $error);
         }
@@ -120,60 +135,111 @@ class StripeConnectController extends Controller
      */
     public function saveCredentials(Request $request)
     {
-        $validated = $request->validate([
-            'stripe_publishable_key' => 'required|string|starts_with:pk_',
-            'stripe_secret_key' => 'required|string|starts_with:sk_',
-            'stripe_webhook_secret' => 'nullable|string|starts_with:whsec_',
-        ]);
-
         $settings = StripeSettings::getInstance();
-        $settings->update([
-            'stripe_publishable_key' => $validated['stripe_publishable_key'],
-            'stripe_secret_key' => $validated['stripe_secret_key'],
-            'stripe_webhook_secret' => $validated['stripe_webhook_secret'] ?? null,
-            'is_connected' => true,
+        $validated = $request->validate([
+            'stripe_publishable_key' => ['nullable', 'string', 'max:255', 'regex:/\Apk_(test|live)_[A-Za-z0-9_]+\z/'],
+            'stripe_secret_key' => ['nullable', 'string', 'max:255', 'regex:/\A(?:sk|rk)_(test|live)_[A-Za-z0-9_]+\z/'],
+            'stripe_webhook_action' => ['nullable', 'in:keep,replace'],
+            'stripe_webhook_secret' => ['nullable', 'string', 'max:255', 'regex:/\Awhsec_[A-Za-z0-9_]+\z/'],
         ]);
-
-        // Test connection
-        $stripeService = new StripeService();
-        $testResult = $stripeService->testConnection();
-
-        if (!$testResult['success']) {
-            $settings->update(['is_connected' => false]);
-            return back()->with('error', 'Η σύνδεση με το Stripe απέτυχε: ' . $testResult['message']);
+        $public = $validated['stripe_publishable_key'] ?? $settings->stripe_publishable_key;
+        $secret = $validated['stripe_secret_key'] ?? $settings->stripe_secret_key;
+        $webhook = $validated['stripe_webhook_secret'] ?? null;
+        $existingWebhook = $settings->stripe_webhook_secret;
+        $webhookAction = $validated['stripe_webhook_action'] ?? null;
+        if (! $public || ! $secret) {
+            throw ValidationException::withMessages(['stripe_secret_key' => 'Στην πρώτη ρύθμιση χρειάζονται το δημοσιεύσιμο και το μυστικό κλειδί.']);
         }
 
-        // Update account details
-        $settings->update([
-            'account_details' => [
-                'account_id' => $testResult['account_id'] ?? null,
-                'business_name' => $testResult['business_name'] ?? null,
-            ],
-        ]);
+        $mode = explode('_', $public)[1] ?? '';
+        if (! in_array($mode, ['test', 'live'], true) || $mode !== (explode('_', $secret)[1] ?? '')) {
+            throw ValidationException::withMessages(['stripe_secret_key' => 'Τα δύο κλειδιά πρέπει να είναι του ίδιου περιβάλλοντος (test ή live).']);
+        }
 
-        return back()->with('success', 'Η σύνδεση με το Stripe ολοκληρώθηκε επιτυχώς.');
+        $keysChanged = $public !== $settings->stripe_publishable_key || $secret !== $settings->stripe_secret_key;
+        if ($webhookAction === 'replace' && $webhook === null) {
+            throw ValidationException::withMessages(['stripe_webhook_secret' => 'Εισαγάγετε το νέο μυστικό υπογραφής webhook.']);
+        }
+        if ($webhookAction === 'keep' && $webhook !== null) {
+            throw ValidationException::withMessages(['stripe_webhook_action' => 'Επιλέξτε αντικατάσταση για να αποθηκεύσετε νέο μυστικό webhook.']);
+        }
+
+        if ($keysChanged && $existingWebhook !== null) {
+            if ($webhookAction === null) {
+                throw ValidationException::withMessages(['stripe_webhook_action' => 'Επιλέξτε ρητά αν θα διατηρήσετε ή θα αντικαταστήσετε το μυστικό webhook.']);
+            }
+            $previousMode = explode('_', (string) $settings->stripe_publishable_key)[1] ?? '';
+            if ($mode !== $previousMode && ($webhookAction === 'keep' || $webhook === $existingWebhook)) {
+                throw ValidationException::withMessages(['stripe_webhook_action' => 'Για αλλαγή μεταξύ test και live απαιτείται διαφορετικό μυστικό webhook.']);
+            }
+            if ($webhookAction === 'keep') {
+                $webhook = $existingWebhook;
+            }
+        }
+
+        if ($keysChanged) {
+            $settings->update([
+                'stripe_publishable_key' => $public,
+                'stripe_secret_key' => $secret,
+                'stripe_webhook_secret' => $webhook,
+                'stripe_account_id' => null,
+                'stripe_access_token' => null,
+                'stripe_refresh_token' => null,
+                'stripe_user_id' => null,
+                'livemode' => $mode,
+                'is_connected' => false,
+                'account_details' => null,
+            ]);
+        } elseif ($webhook !== null) {
+            $settings->update(['stripe_webhook_secret' => $webhook]);
+        }
+
+        return back()->with('success', $keysChanged
+            ? 'Τα κλειδιά αποθηκεύτηκαν. Εκκρεμεί έλεγχος σύνδεσης.'
+            : 'Οι ρυθμίσεις αποθηκεύτηκαν.');
     }
 
-    /**
-     * Test the Stripe connection.
-     */
+    /** Test credentials with a read-only account request. */
     public function testConnection()
     {
-        $stripeService = new StripeService();
-        $result = $stripeService->testConnection();
-
-        if ($result['success']) {
-            return back()->with('success', $result['message']);
+        $settings = StripeSettings::getInstance();
+        $expectedKey = $settings->getRawOriginal('stripe_secret_key');
+        $expectedPublic = $settings->stripe_publishable_key;
+        if (! $expectedKey || ! $expectedPublic) {
+            return back()->with('error', 'Αποθηκεύστε πρώτα τα δύο κλειδιά Stripe.');
+        }
+        try {
+            $result = app(StripeService::class)->testConnection();
+        } catch (\Throwable) {
+            $result = ['success' => false];
+        }
+        if (! $result['success']) {
+            return back()->with('error', 'Ο έλεγχος Stripe απέτυχε. Ελέγξτε τα κλειδιά και τα δικαιώματα πρόσβασης στον λογαριασμό.');
         }
 
-        return back()->with('error', $result['message']);
+        $matching = StripeSettings::query()->whereKey($settings->id)
+            ->where('stripe_secret_key', $expectedKey)->where('stripe_publishable_key', $expectedPublic);
+        $updated = (clone $matching)->update([
+                'is_connected' => true,
+                'account_details' => json_encode([
+                    'account_id' => $result['account_id'] ?? null,
+                    'business_name' => $result['business_name'] ?? null,
+                ], JSON_THROW_ON_ERROR),
+            ]);
+
+        $verified = $updated || $matching->where('is_connected', true)->exists();
+
+        return back()->with($verified ? 'success' : 'error', $verified
+            ? 'Ο έλεγχος σύνδεσης Stripe ολοκληρώθηκε. Δεν δημιουργήθηκε πληρωμή.'
+            : 'Τα κλειδιά άλλαξαν κατά τον έλεγχο. Δοκιμάστε ξανά.');
     }
 
     /**
      * Disconnect Stripe.
      */
-    public function disconnect()
+    public function disconnect(Request $request)
     {
+        $request->validate(['confirm_disconnect' => 'accepted']);
         $settings = StripeSettings::getInstance();
         $settings->update([
             'stripe_publishable_key' => null,
@@ -210,6 +276,7 @@ class StripeConnectController extends Controller
             'plans.*.stripe_price_id' => 'nullable|string|starts_with:price_',
             'plans.*.price' => 'required|numeric|min:0',
             'plans.*.invoice_limit' => 'required|integer|min:1',
+            'plans.*.accounting_client_limit' => 'sometimes|nullable|integer|min:0|max:100000',
             'plans.*.is_active' => 'boolean',
         ]);
 
@@ -219,6 +286,7 @@ class StripeConnectController extends Controller
                 'price' => $planData['price'],
                 'invoice_limit' => $planData['invoice_limit'],
                 'is_active' => $planData['is_active'] ?? false,
+                ...(array_key_exists('accounting_client_limit', $planData) ? ['accounting_client_limit' => $planData['accounting_client_limit']] : []),
             ]);
         }
 

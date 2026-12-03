@@ -74,13 +74,15 @@ class StripeService
         Plan $plan,
         string $successUrl,
         string $cancelUrl,
-        array $metadata = []
+        array $metadata = [],
+        ?string $idempotencyKey = null,
+        ?string $checkoutLocale = null
     ): \Stripe\Checkout\Session {
         if (!$this->isConfigured()) {
             throw new \Exception('Το σύστημα πληρωμών (Stripe) δεν έχει ρυθμιστεί.');
         }
 
-        return $this->client->checkout->sessions->create([
+        $params = [
             'customer' => $customerId,
             'payment_method_types' => ['card'],
             'line_items' => [
@@ -92,12 +94,21 @@ class StripeService
             'mode' => 'subscription',
             'success_url' => $successUrl,
             'cancel_url' => $cancelUrl,
-            'locale' => self::stripeLocale(),
+            'locale' => $checkoutLocale ?? self::stripeLocale(),
+            ...($idempotencyKey !== null ? [
+                'adaptive_pricing' => ['enabled' => false],
+                'automatic_tax' => ['enabled' => false],
+                'allow_promotion_codes' => false,
+            ] : []),
             'metadata' => $metadata,
             'subscription_data' => [
                 'metadata' => $metadata,
             ],
-        ]);
+        ];
+
+        return $idempotencyKey === null
+            ? $this->client->checkout->sessions->create($params)
+            : $this->client->checkout->sessions->create($params, ['idempotency_key' => $idempotencyKey]);
     }
 
     /**
@@ -322,7 +333,11 @@ class StripeService
      */
     public function testConnection(): array
     {
-        if (!$this->isConfigured()) {
+        $client = $this->client;
+        if (!$client && $this->settings->stripe_secret_key && $this->settings->stripe_publishable_key) {
+            $client = new StripeClient($this->settings->stripe_secret_key);
+        }
+        if (!$client) {
             return [
                 'success' => false,
                 'message' => 'Το Stripe δεν έχει ρυθμιστεί.',
@@ -330,7 +345,7 @@ class StripeService
         }
 
         try {
-            $account = $this->client->accounts->retrieve();
+            $account = $client->accounts->retrieve();
             return [
                 'success' => true,
                 'message' => 'Η σύνδεση με το Stripe ήταν επιτυχής.',

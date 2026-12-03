@@ -12,6 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append([\App\Http\Middleware\TrustPreviewProxy::class, \App\Http\Middleware\PreventNonPublicIndexing::class]);
         $middleware->web(append: [
             \App\Http\Middleware\SetLocale::class,
             \App\Http\Middleware\SetCompanyContext::class,
@@ -28,5 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->dontFlash([
+            'stripe_publishable_key', 'stripe_secret_key', 'stripe_webhook_secret',
+            'mydata_username', 'mydata_subscription_key',
+        ]);
     })->create();

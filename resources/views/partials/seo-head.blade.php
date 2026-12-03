@@ -3,8 +3,9 @@
     Usage: @include('partials.seo-head', ['title' => ..., 'description' => ...])
 --}}
 @php
-    $alternates = locale_alternates();
-    $canonical = $alternates[app()->getLocale()] ?? url()->current();
+    $alternates = \App\Support\PublicSeo::variants();
+    $canonical = $alternates[app()->getLocale()] ?? \App\Support\PublicSeo::url('home');
+    $socialImage = \App\Support\PublicSeo::asset('images/invoiceai-social.jpg');
 @endphp
 <title>{{ $title }}</title>
 <meta name="description" content="{{ $description }}">
@@ -21,3 +22,11 @@
 <meta property="og:url" content="{{ $canonical }}">
 <meta property="og:locale" content="{{ app()->getLocale() === 'en' ? 'en_US' : 'el_GR' }}">
 <meta property="og:locale:alternate" content="{{ app()->getLocale() === 'en' ? 'el_GR' : 'en_US' }}">
+<meta property="og:image" content="{{ $socialImage }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="InvoiceAI by OBS Technologies">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ $title }}">
+<meta name="twitter:description" content="{{ $description }}">
+<meta name="twitter:image" content="{{ $socialImage }}">

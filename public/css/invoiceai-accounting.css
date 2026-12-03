@@ -1,0 +1,73 @@
+.iai-office {--office-accent:#0f5a96;--office-muted:#455c71;--office-tint:#edf5fa;display:grid;gap:20px;max-width:1240px;margin:0 auto}
+.iai-office-head,.iai-office-toolbar {display:flex;align-items:end;justify-content:space-between;gap:14px 20px;flex-wrap:wrap}
+.iai-office-context {display:flex;align-items:center;gap:6px;color:var(--office-muted);margin:0 0 5px;font-size:.85rem;overflow-wrap:anywhere}
+.iai-office-head h1 {margin:0;color:var(--workspace-navy);font-size:clamp(1.9rem,3vw,2.7rem);font-weight:780;letter-spacing:-.036em;line-height:1.13}
+.iai-office-lede {margin:6px 0 0;color:var(--office-muted);font-size:.96rem}
+.iai-office-head-tools,.iai-office-form-tools {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.iai-office :is(.iai-work-primary,.iai-work-secondary) {min-height:44px;margin:0;font-size:.9rem;justify-content:center}
+.iai-app .iai-office .iai-work-primary {background:var(--office-accent);box-shadow:none}
+.iai-app .iai-office .iai-work-primary:hover {background:#0b4677}
+.iai-office-panel,.iai-office-add {border:1px solid var(--iai-line);border-radius:11px;background:#fff;min-width:0}
+.iai-office-panel {container:iai-office-panel / inline-size}
+.iai-office-toolbar {align-items:center;padding:14px 16px}
+.iai-office-list-title {display:flex;align-items:baseline;gap:8px 11px;flex-wrap:wrap}
+.iai-office-list-title h2,.iai-office-add h2 {margin:0;font-size:1.1rem;line-height:1.3;color:var(--workspace-navy);font-weight:740}
+.iai-office-list-title>span {font-size:.84rem;color:var(--office-muted);font-variant-numeric:tabular-nums}
+.iai-office-search {display:flex;align-items:center;min-width:0;gap:7px;flex:0 1 415px}
+.iai-office-search label {display:flex;align-items:center;gap:8px;border:1px solid #aebdca;border-radius:8px;padding:0 10px;flex:1;min-width:0;color:var(--office-muted)}
+.iai-office-search label:focus-within {box-shadow:0 0 0 2px #1571b8;border-color:transparent}
+.iai-office-search input {width:100%;min-width:0;border:0;background:transparent;color:var(--iai-ink);outline:0;min-height:42px}
+.iai-office-search input::placeholder {color:#576c7f;opacity:1}
+.iai-office-clear {display:grid;place-items:center;width:44px;height:44px;flex:none;color:var(--office-accent);border-radius:8px}
+.iai-office-clear:hover {background:var(--office-tint)}
+.iai-office-table {width:100%;border-collapse:collapse;line-height:1.35}
+.iai-office-table :is(th,td) {border-block-start:1px solid var(--iai-line);padding:11px 16px;text-align:start}
+.iai-office-table thead th {font-size:.83rem;color:var(--office-muted);font-weight:700;background:#f2f6fa;padding-block:9px}
+.iai-office-table tbody tr:hover {background:#f8fbfd}
+.iai-office-table :is(th,td):last-child {text-align:end}
+.iai-office-table tbody th {width:48%}
+.iai-office-client {display:inline-flex;align-items:center;gap:10px;color:var(--workspace-navy);text-decoration:none;min-height:44px;max-width:100%}
+.iai-office-client strong {overflow-wrap:anywhere;font-weight:690}
+.iai-office-client:hover strong {text-decoration:underline;text-decoration-color:var(--office-accent);text-underline-offset:3px}
+.iai-office-client>span {display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:8px;color:#0b5487;background:#e6f0f9;font-size:.76rem;font-weight:750}
+.iai-office-number,.iai-office-documents {font-variant-numeric:tabular-nums;white-space:nowrap}
+.iai-office-documents {display:inline-flex;align-items:center;gap:6px;color:var(--office-accent);min-height:44px;text-underline-offset:3px;text-decoration:none}
+.iai-office-documents:hover {text-decoration:underline}
+.iai-office-upload {white-space:nowrap}
+.iai-office-mobile {display:none}
+.iai-office-empty {display:grid;justify-items:center;gap:6px;text-align:center;padding:34px 16px;border-top:1px solid var(--iai-line);color:var(--office-accent)}
+.iai-office-empty strong {color:var(--workspace-navy)}
+.iai-office-empty p,.iai-office-add p {margin:0;color:var(--office-muted);font-size:.9rem}
+.iai-office-pages {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;padding:6px 16px;border-top:1px solid var(--iai-line);font-size:.875rem;color:var(--office-muted)}
+.iai-office-pages a {display:inline-flex;align-items:center;gap:3px;min-height:44px;color:var(--office-accent)}
+.iai-office-add {padding:16px;box-shadow:0 6px 18px #0e2e4810}
+.iai-office-add form {display:grid;grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) auto;gap:12px;align-items:start;margin-top:12px}
+.iai-office-add label {display:block;margin-bottom:4px;font-size:.88rem;font-weight:700}
+.iai-office-add label small {font-weight:500;color:var(--office-muted)}
+.iai-office-add input:not([type='hidden']) {width:100%;min-height:44px;padding:9px;border:1px solid #aebdca;border-radius:8px;color:var(--iai-ink);font:inherit}
+.iai-office-add input[aria-invalid=true] {border-color:#a9392b}
+.iai-office-add p.iai-office-field-error {color:#9c2e24;margin-top:4px}
+.iai-office-form-tools {padding-top:25px}
+.iai-office :focus-visible {outline:2px solid #1378ac;outline-offset:3px}
+.iai-office-search input:focus-visible {outline:none}
+@container iai-office-panel (max-width: 38rem) {
+    .iai-office-search {flex:1 1 100%}
+    .iai-office-table,.iai-office-table tbody {display:block}
+    .iai-office-table thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+    .iai-office-table tbody tr {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 9px;border-top:1px solid var(--iai-line);padding:8px 14px}
+    .iai-office-table :is(th,td) {min-width:0;border:0;padding:0}
+    .iai-office-table tbody th {width:auto;grid-column:1/-1}
+    .iai-office-table td:not(:last-child) {display:flex;align-items:center;gap:5px}
+    .iai-office-table td:last-child {grid-column:1/-1;padding:2px 0 4px;text-align:start}
+    .iai-office-mobile {display:inline;color:var(--office-muted);font-size:.78rem}
+}
+@media (max-width:740px) { .iai-office-add form {grid-template-columns:1fr} .iai-office-form-tools {padding:0} }
+@media (max-width:400px) {
+    .iai-office-toolbar {padding-inline:10px}
+    .iai-office-head-tools {width:100%}
+    .iai-office-table td:not(:last-child) {flex-wrap:wrap;gap:0 5px}
+}
+
+@media (max-width:345px) { .iai-office-search {flex-wrap:wrap} .iai-office-search label {flex-basis:100%} }
+
+.iai-office-client-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}

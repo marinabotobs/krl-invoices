@@ -1,4 +1,4 @@
-@extends('adminlte::page')
+@extends('workspace.settings-layout')
 
 @section('title', 'Διαχείριση πακέτων')
 
@@ -66,6 +66,7 @@
                             <th>Πακέτο</th>
                             <th>Τιμή (€/μήνα)</th>
                             <th>Όριο τιμολογίων</th>
+                            <th>Όριο πελατών λογιστικού γραφείου</th>
                             <th>Stripe Price ID</th>
                             <th>Ενεργό</th>
                         </tr>
@@ -95,6 +96,13 @@
                                            style="width: 100px;"
                                            name="plans[{{ $loop->index }}][invoice_limit]"
                                            value="{{ $plan->invoice_limit }}">
+                                </td>
+                                <td>
+                                    <input type="number" min="0" max="100000" step="1" class="form-control form-control-sm"
+                                           aria-label="Όριο πελατών λογιστικού γραφείου: {{ $plan->name }}"
+                                           name="plans[{{ $loop->index }}][accounting_client_limit]"
+                                           value="{{ old('plans.'.$loop->index.'.accounting_client_limit', $plan->accounting_client_limit) }}"
+                                           placeholder="Χωρίς όριο">
                                 </td>
                                 <td>
                                     <input type="text"

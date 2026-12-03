@@ -43,6 +43,13 @@
                 </div>
                 <div class="text-sm text-gray-600">
                     <strong>{{ __('Εταιρεία:') }}</strong> {{ $registration['company_name'] }}
+                    @if(!empty($registration['vat_number']))
+                        <span class="block">{{ __('ΑΦΜ επιχείρησης') }}: {{ $registration['vat_number'] }}</span>
+                    @endif
+                </div>
+                <div class="text-sm text-gray-600">
+                    <strong>{{ __('Τύπος λογαριασμού') }}:</strong>
+                    {{ ($registration['workspace_type'] ?? null) === 'accounting' ? __('Λογιστικό γραφείο') : __('Επιχείρηση') }}
                 </div>
             </div>
         </div>

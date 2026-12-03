@@ -35,6 +35,14 @@ return [
             'driver' => 'sync',
         ],
 
+        'invoice_pdf_batches' => [
+            'driver' => 'database',
+            'table' => 'jobs',
+            'queue' => 'invoice-pdf-batches',
+            'retry_after' => 1300,
+            'after_commit' => false,
+        ],
+
         'database' => [
             'driver' => 'database',
             'connection' => env('DB_QUEUE_CONNECTION'),

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
 
 class Invoice extends Model
 {
-    use HasFactory, BelongsToCompany;
+    use BelongsToCompany, HasFactory;
 
     /**
      * The attributes that are mass assignable.
@@ -19,6 +19,13 @@ class Invoice extends Model
     protected $fillable = [
         'user_id',
         'company_id',
+        'accounting_client_id',
+        'mydata_sandbox_mark',
+        'mydata_sandbox_type',
+        'mydata_sandbox_correlated',
+        'mydata_sandbox_uid',
+        'mydata_sandbox_cancelled_at',
+        'mydata_sandbox_replaced_by',
         'invoice_number',
         'invoice_date',
         'issuer_name',
@@ -39,8 +46,16 @@ class Invoice extends Model
     /**
      * The attributes that should be cast.
      */
+    public function accountingClient(): BelongsTo
+    {
+        // An imported or inconsistent record must never expose another firm's client.
+        return $this->belongsTo(AccountingClient::class)->where('company_id', $this->company_id);
+    }
+
     protected $casts = [
         'invoice_date' => 'date',
+        'mydata_sandbox_cancelled_at' => 'datetime',
+        'mydata_sandbox_correlated' => 'array',
         'subtotal' => 'decimal:2',
         'vat_total' => 'decimal:2',
         'grand_total' => 'decimal:2',
@@ -108,6 +123,7 @@ class Invoice extends Model
     public function getTotalsMatchAttribute(): bool
     {
         $calculated = $this->calculated_subtotal - $this->total_discounts + $this->total_other_charges + $this->vat_total;
+
         return abs($calculated - $this->grand_total) < 0.01;
     }
 

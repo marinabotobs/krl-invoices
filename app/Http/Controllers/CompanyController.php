@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class CompanyController extends Controller
 {
@@ -16,7 +17,7 @@ class CompanyController extends Controller
     {
         $company = current_company();
 
-        if (!$company) {
+        if (! $company) {
             return redirect()->route('dashboard')
                 ->with('error', 'Ο λογαριασμός σας δεν είναι συνδεδεμένος με κάποια εταιρεία.');
         }
@@ -31,13 +32,13 @@ class CompanyController extends Controller
     {
         $company = current_company();
 
-        if (!$company) {
+        if (! $company) {
             return redirect()->route('dashboard')
                 ->with('error', 'Ο λογαριασμός σας δεν είναι συνδεδεμένος με κάποια εταιρεία.');
         }
 
         // Only owners and admins can update settings
-        if (!$request->user()->isAdmin()) {
+        if (! $request->user()->isAdmin()) {
             abort(403, 'Μόνο οι διαχειριστές της εταιρείας μπορούν να ενημερώσουν τις ρυθμίσεις.');
         }
 
@@ -58,13 +59,17 @@ class CompanyController extends Controller
     /**
      * Display all companies (super admin only).
      */
-    public function index()
+    public function index(Request $request)
     {
+        $rawSearch = $request->query('search');
+        $search = is_string($rawSearch) ? mb_substr(trim($rawSearch), 0, 160) : '';
         $companies = Company::withCount(['users', 'invoices'])
-            ->orderBy('name')
-            ->paginate(15);
+            ->when($search !== '', fn ($query) => $query->where(fn ($matches) => $matches
+                ->whereLike('name', '%'.$search.'%')->orWhereLike('email', '%'.$search.'%')->orWhereLike('vat_number', '%'.$search.'%')))
+            ->orderBy('name')->orderBy('id')
+            ->paginate(15)->withQueryString();
 
-        return view('admin.companies.index', compact('companies'));
+        return view('admin.companies.index', compact('companies', 'search'));
     }
 
     /**
@@ -147,9 +152,20 @@ class CompanyController extends Controller
             'address' => 'nullable|string|max:1000',
             'vat_number' => 'nullable|string|max:50',
             'is_active' => 'boolean',
+            'accounting_client_limit_override' => [Rule::prohibitedIf(! $company->isAccountingOffice()), 'nullable', 'integer', 'min:0', 'max:1000000000'],
+            'accounting_invoice_limit_override' => [Rule::prohibitedIf(! $company->isAccountingOffice()), 'nullable', 'integer', 'min:1', 'max:1000000000'],
+            'accounting_contract_reference' => [Rule::prohibitedIf(! $company->isAccountingOffice()), 'nullable', 'string', 'max:160'],
         ]);
 
-        $company->update($validated);
+        $contract = collect($validated)->only([
+            'accounting_client_limit_override', 'accounting_invoice_limit_override', 'accounting_contract_reference',
+        ])->all();
+        $company->fill(array_diff_key($validated, $contract));
+        if ($company->isAccountingOffice()) {
+            // The values are not fillable through the self-service company settings.
+            $company->forceFill($contract);
+        }
+        $company->save();
 
         return redirect()->route('admin.companies.index')
             ->with('success', "Η εταιρεία «{$company->name}» ενημερώθηκε επιτυχώς.");
