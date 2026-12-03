@@ -29,7 +29,7 @@ logo = data_url(public / 'images/invoiceai-mark.svg')
 out = f'''<!doctype html>
 <html lang="el"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>InvoiceAI · Offline demo</title><style>{css}
-.offline-header{{background:white;border-bottom:1px solid #dce7f3;padding:13px 0}} 
+.offline-header{{background:white;border-bottom:1px solid #dce7f3;padding:13px 0}}
 .offline-header div{{display:flex;align-items:center;gap:8px;color:#13263e;font-weight:700}}
 .offline-header b{{color:#184edd;margin-left:auto;font-size:12px}}
 body{{background:#f3f7fd}}</style>
