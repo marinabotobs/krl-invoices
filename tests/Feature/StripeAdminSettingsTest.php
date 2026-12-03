@@ -122,6 +122,8 @@ class StripeAdminSettingsTest extends TestCase
             ->assertSessionHasErrors('stripe_webhook_action');
         $this->post('/admin/stripe/save-credentials', $next + ['stripe_webhook_action' => 'replace'])
             ->assertSessionHasErrors('stripe_webhook_secret');
+        $this->post('/admin/stripe/save-credentials', $next + ['stripe_webhook_action' => 'replace', 'stripe_webhook_secret' => 'whsec_old_fixture'])
+            ->assertSessionHasErrors('stripe_webhook_action');
         $this->assertSame('whsec_old_fixture', $settings->refresh()->stripe_webhook_secret);
         $this->assertTrue($settings->isConfigured());
 

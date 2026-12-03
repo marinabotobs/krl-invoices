@@ -168,11 +168,11 @@ class StripeConnectController extends Controller
             if ($webhookAction === null) {
                 throw ValidationException::withMessages(['stripe_webhook_action' => 'Επιλέξτε ρητά αν θα διατηρήσετε ή θα αντικαταστήσετε το μυστικό webhook.']);
             }
+            $previousMode = explode('_', (string) $settings->stripe_publishable_key)[1] ?? '';
+            if ($mode !== $previousMode && ($webhookAction === 'keep' || $webhook === $existingWebhook)) {
+                throw ValidationException::withMessages(['stripe_webhook_action' => 'Για αλλαγή μεταξύ test και live απαιτείται διαφορετικό μυστικό webhook.']);
+            }
             if ($webhookAction === 'keep') {
-                $previousMode = explode('_', (string) $settings->stripe_publishable_key)[1] ?? '';
-                if ($mode !== $previousMode) {
-                    throw ValidationException::withMessages(['stripe_webhook_action' => 'Για αλλαγή μεταξύ test και live απαιτείται νέο μυστικό webhook.']);
-                }
                 $webhook = $existingWebhook;
             }
         }
