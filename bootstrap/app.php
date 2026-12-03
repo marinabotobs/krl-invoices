@@ -29,5 +29,5 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->dontFlash(['stripe_publishable_key', 'stripe_secret_key', 'stripe_webhook_secret']);
     })->create();

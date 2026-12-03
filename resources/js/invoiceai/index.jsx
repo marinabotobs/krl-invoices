@@ -1,3 +1,4 @@
+import { mountStripeAdmin } from './stripe-admin.jsx';
 import { mountAdmin } from './admin.jsx';
 import { mountAccountingOffice } from './accounting.jsx';
 import './review.jsx';
@@ -250,3 +251,5 @@ mountBillingDetails();
 mountAccountingOffice();
 mountInvoiceDirectory();
 mountAdmin();
+
+mountStripeAdmin();

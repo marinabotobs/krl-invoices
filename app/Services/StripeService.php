@@ -322,7 +322,11 @@ class StripeService
      */
     public function testConnection(): array
     {
-        if (!$this->isConfigured()) {
+        $client = $this->client;
+        if (!$client && $this->settings->stripe_secret_key && $this->settings->stripe_publishable_key) {
+            $client = new StripeClient($this->settings->stripe_secret_key);
+        }
+        if (!$client) {
             return [
                 'success' => false,
                 'message' => 'Το Stripe δεν έχει ρυθμιστεί.',
@@ -330,7 +334,7 @@ class StripeService
         }
 
         try {
-            $account = $this->client->accounts->retrieve();
+            $account = $client->accounts->retrieve();
             return [
                 'success' => true,
                 'message' => 'Η σύνδεση με το Stripe ήταν επιτυχής.',
