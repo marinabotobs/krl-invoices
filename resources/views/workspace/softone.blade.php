@@ -60,8 +60,16 @@
                     <input type="text" name="purchase_form" maxlength="100" value="{{ old('purchase_form', $options['purchase_form'] ?? '') }}" placeholder="Προεπιλογή SoftOne">
                     @error('purchase_form')<small>{{ $message }}</small>@enderror
                 </label>
+                <label>Πεδίο ποσότητας
+                    <select name="purchase_quantity_field" aria-describedby="softone-quantity-note">
+                        <option value="QTY" @selected(old('purchase_quantity_field', $options['purchase_quantity_field'] ?? 'QTY') === 'QTY')>QTY</option>
+                        <option value="QTY1" @selected(old('purchase_quantity_field', $options['purchase_quantity_field'] ?? 'QTY') === 'QTY1')>QTY1</option>
+                    </select>
+                    @error('purchase_quantity_field')<small>{{ $message }}</small>@enderror
+                </label>
             </div>
             <p class="iai-review-note">{{ $demo ? 'Οι σειρές και οι κωδικοί εδώ είναι συνθετικοί.' : 'Χρησιμοποίησε τη σειρά αγορών και τη φόρμα της δικής σου εγκατάστασης. Δεν είναι κοινές για όλους.' }} Η αποθήκη απαιτείται μόνο όταν στέλνονται είδη.</p>
+            <p id="softone-quantity-note" class="iai-review-note">Για πραγματική σύνδεση, επιβεβαίωσε το πεδίο ποσότητας στη φόρμα αγορών της εγκατάστασής σου.</p>
             <div class="iai-erp-check">
                 <input type="hidden" name="enabled" value="0">
                 <label><input type="checkbox" name="enabled" value="1" @checked(old('enabled', $enabled))> Ενεργοποίηση SoftOne για την εταιρεία</label>

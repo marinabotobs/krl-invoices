@@ -212,10 +212,12 @@ function SoftoneSend({ data }) {
         assess();
         return ()=>{form.removeEventListener('submit',submitting);window.removeEventListener('pageshow',shown);};
     },[]);
-    const idField = (name, value, label) => <label>{label}<input type="number" name={name} defaultValue={typeof value==='number'||typeof value==='string'?value:''} min="1" max="2147483647" step="1" inputMode="numeric" required onInput={assess}/></label>;
+    const idField = (name, value, label, required = true) => <label>{label}<input type="number" name={name} defaultValue={typeof value==='number'||typeof value==='string'?value:''} min="1" max="2147483647" step="1" inputMode="numeric" required={required} onInput={assess}/></label>;
     return <div onChange={assess}>
         <p>Αντιστοίχισε τον προμηθευτή και τις γραμμές με τους κωδικούς SoftOne. Πριν την πραγματική αποστολή ελέγχονται το ΑΦΜ και τα σύνολα.</p>
         {idField('supplier_id',data.previous?.supplier || (data.demo?4201:''),'Προμηθευτής SoftOne (ID)')}
+        {idField('payment_id',data.previous?.payment,'Τρόπος πληρωμής SoftOne (ID, προαιρετικό)',false)}
+        <p>Για τρόπο πληρωμής και ΦΠΑ βάλε μόνο επιβεβαιωμένους κωδικούς SoftOne, όχι ποσοστό ή περιγραφή. Αν τα αφήσεις κενά, ισχύουν οι προεπιλογές του SoftOne.</p>
         <fieldset><legend>Αντιστοίχιση γραμμών</legend>
             {data.lines.map((line,i)=><div className="iai-erp-line" key={line.id}>
                 <span>{i+1}. {line.description}</span>
@@ -226,6 +228,7 @@ function SoftoneSend({ data }) {
                     </select>
                 </label>
                 {idField('lines['+line.id+'][id]',data.previous?.lines?.[line.id]?.id || (data.demo?8401+i:''),'Κωδικός είδους / υπηρεσίας (ID)')}
+                {idField('lines['+line.id+'][vat_id]',data.previous?.lines?.[line.id]?.vat_id,'Κωδικός ΦΠΑ SoftOne (ID, προαιρετικό)',false)}
             </div>)}
         </fieldset>
         <div className="iai-erp-check"><label><input ref={box} type="checkbox" name="confirmed" value="1" required checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Έλεγξα τον προμηθευτή, τις γραμμές και τα σύνολα.</label></div>

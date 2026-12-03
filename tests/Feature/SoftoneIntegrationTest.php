@@ -77,7 +77,9 @@ class SoftoneIntegrationTest extends TestCase
         [$company, $user, $invoice, $fields] = $this->fixture();
         config(['softone.endpoint' => self::ENDPOINT, 'softone.writes_enabled' => true]);
         $this->fake();
-        $this->setupCompany($user, false, ['purchase_form' => 'Fixture Purchases']);
+        $this->setupCompany($user, false, ['purchase_form' => 'Fixture Purchases', 'purchase_quantity_field' => 'QTY1']);
+        $fields['payment_id'] = '22';
+        $fields['lines'][array_key_first($fields['lines'])]['vat_id'] = '15';
         $stored = SoftoneConnection::where('company_id', $company->id)->firstOrFail();
         $this->assertStringNotContainsString('fixture-secret', $stored->getRawOriginal('credentials'));
         $this->get('/company/softone')->assertOk()->assertSee(self::ENDPOINT)->assertSee('Fixture Purchases')->assertDontSee('fixture-secret');
@@ -88,12 +90,38 @@ class SoftoneIntegrationTest extends TestCase
         $this->post($url, $fields)->assertSessionHas('success');
         $this->post($url, $fields)->assertSessionHas('error');
         Http::assertSentCount(5);
-        Http::assertSent(fn (Request $r) => $r['service'] === 'setData' && $r['OBJECT'] === 'PURDOC'
-            && ! isset($r['KEY']) && $r['data']['PURDOC'][0]['TRDR'] === 42
-            && $r['data']['SRVLINES'][0]['MTRL'] === 71 && $r['data']['SRVLINES'][0]['PRICE'] === '50.00');
-        Http::assertSent(fn (Request $r) => $r['service'] === 'calculate' && $r['FORM'] === 'Fixture Purchases');
-        Http::assertSent(fn (Request $r) => $r['service'] === 'setData' && $r['FORM'] === 'Fixture Purchases');
+        [$calculate, $insert] = Http::recorded()
+            ->filter(fn ($pair) => in_array($pair[0]['service'], ['calculate', 'setData'], true))
+            ->map(fn ($pair) => $pair[0]->data())->values()->all();
+        $this->assertSame('calculate', $calculate['service']);
+        $this->assertSame('setData', $insert['service']);
+        $this->assertSame('PURDOC:NETAMNT,VATAMNT,SUMAMNT', $calculate['LOCATEINFO']);
+        $this->assertArrayNotHasKey('LOCATEINFO', $insert);
+        $this->assertSame($calculate['data'], $insert['data']);
+        $this->assertSame('', $insert['KEY']);
+        $this->assertSame('', $calculate['KEY']);
+        $this->assertSame('PURDOC', $insert['OBJECT']);
+        $this->assertSame('Fixture Purchases', $insert['FORM']);
+        $this->assertSame($insert['FORM'], $calculate['FORM']);
+        $this->assertSame(42, $insert['data']['PURDOC'][0]['TRDR']);
+        $this->assertSame(22, $insert['data']['PURDOC'][0]['PAYMENT']);
+        $this->assertSame(['MTRL' => 71, 'QTY1' => '2.0000', 'PRICE' => '50.00', 'VAT' => 15], $insert['data']['SRVLINES'][0]);
         $this->assertDatabaseHas('softone_transmissions', ['status' => 'sent', 'remote_id' => '988', 'simulated' => false]);
+    }
+
+    public function test_invalid_purchase_codes_are_rejected_without_http(): void
+    {
+        [$company, $user, $invoice, $fields] = $this->fixture();
+        config(['softone.demo_company_id' => $company->id]);
+        Http::preventStrayRequests();
+        $this->setupCompany($user, true);
+        $lineId = array_key_first($fields['lines']);
+        $fields['payment_id'] = -1;
+        $fields['lines'][$lineId]['vat_id'] = '24%';
+        $this->post(route('invoices.softone.send', $invoice), $fields)
+            ->assertSessionHasErrors(['payment_id', "lines.$lineId.vat_id"]);
+        $this->assertDatabaseCount('softone_transmissions', 0);
+        Http::assertNothingSent();
     }
 
     public function test_totals_mismatch_blocks_writes(): void
@@ -105,6 +133,9 @@ class SoftoneIntegrationTest extends TestCase
         $this->post('/company/softone/test')->assertSessionHas('success');
         $url = route('invoices.softone.send', $invoice);
         $this->post($url, $fields)->assertSessionHas('error');
+        Http::assertSent(fn (Request $r) => $r['service'] === 'calculate'
+            && ! isset($r['data']['PURDOC'][0]['PAYMENT']) && ! isset($r['data']['SRVLINES'][0]['VAT'])
+            && array_key_exists('QTY', $r['data']['SRVLINES'][0]));
         Http::assertNotSent(fn (Request $r) => $r['service'] === 'setData');
         $this->assertDatabaseCount('softone_transmissions', 0);
 

@@ -73,6 +73,7 @@ class SoftoneController extends Controller
             'ref_id' => 'required|integer|min:0|max:2147483647',
             'series' => 'required|integer|min:1|max:2147483647',
             'purchase_form' => ['nullable', 'string', 'max:100', 'regex:/\A[\p{L}\p{N} _.-]+\z/uD'],
+            'purchase_quantity_field' => 'nullable|in:QTY,QTY1',
             'warehouse' => 'nullable|integer|min:1|max:2147483647',
             'currency_id' => 'required|integer|min:1|max:2147483647',
         ]);
@@ -163,7 +164,9 @@ class SoftoneController extends Controller
             'confirmed' => 'accepted',
             'supplier_id' => 'required|integer|min:1|max:2147483647',
             'lines' => 'required|array|size:'.$invoice->lineItems->count(),
-            'lines.*' => 'required|array:id,type',
+            'payment_id' => 'nullable|integer|min:1|max:2147483647',
+            'lines.*' => 'required|array:id,type,vat_id',
+            'lines.*.vat_id' => 'nullable|integer|min:1|max:2147483647',
             'lines.*.id' => 'required|integer|min:1|max:2147483647',
             'lines.*.type' => $state['warehouse'] ? 'required|in:item,service' : 'required|in:service',
         ]);
@@ -181,7 +184,7 @@ class SoftoneController extends Controller
         }
         $fingerprint = SoftoneInvoice::fingerprint($invoice);
         $payload = SoftoneInvoice::payload($invoice, $connection->options, $mapping);
-        $purchaseObject = ['OBJECT' => 'PURDOC'];
+        $purchaseObject = ['OBJECT' => 'PURDOC', 'KEY' => ''];
         if (! empty($connection->options['purchase_form'])) {
             $purchaseObject['FORM'] = $connection->options['purchase_form'];
         }

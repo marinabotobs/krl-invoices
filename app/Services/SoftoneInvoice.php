@@ -64,9 +64,16 @@ class SoftoneInvoice
             'TRNDATE' => $invoice->invoice_date->format('Y-m-d'),
             'REMARKS' => 'InvoiceAI | '.mb_substr(trim($invoice->invoice_number), 0, 100),
         ]]];
+        if (isset($mapping['payment_id'])) {
+            $data['PURDOC'][0]['PAYMENT'] = (int) $mapping['payment_id'];
+        }
+        $quantityField = ($settings['purchase_quantity_field'] ?? null) === 'QTY1' ? 'QTY1' : 'QTY';
         foreach ($invoice->lineItems as $line) {
             $map = $mapping['lines'][$line->id];
-            $row = ['MTRL' => (int) $map['id'], 'QTY' => $line->quantity, 'PRICE' => $line->unit_price];
+            $row = ['MTRL' => (int) $map['id'], $quantityField => $line->quantity, 'PRICE' => $line->unit_price];
+            if (isset($map['vat_id'])) {
+                $row['VAT'] = (int) $map['vat_id'];
+            }
             if ($map['type'] === 'item') {
                 $row['WHOUSE'] = (int) $settings['warehouse'];
             }

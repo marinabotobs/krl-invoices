@@ -18,7 +18,7 @@
         <form class="iai-erp-form" method="post" action="{{ route('invoices.softone.send', $invoice) }}">
             @csrf
             <div data-invoiceai-softone>
-                <script type="application/json">{!! json_encode($softone + ['previous' => ['supplier' => is_scalar(old('supplier_id')) ? old('supplier_id') : '', 'lines' => is_array(old('lines')) ? old('lines') : []]], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) !!}</script>
+                <script type="application/json">{!! json_encode($softone + ['previous' => ['supplier' => is_scalar(old('supplier_id')) ? old('supplier_id') : '', 'payment' => is_scalar(old('payment_id')) ? old('payment_id') : '', 'lines' => is_array(old('lines')) ? old('lines') : []]], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) !!}</script>
                 <noscript>Η αντιστοίχιση και αποστολή χρειάζονται JavaScript.</noscript>
             </div>
         </form>
