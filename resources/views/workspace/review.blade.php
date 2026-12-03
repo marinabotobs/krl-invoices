@@ -7,6 +7,7 @@
     @php
         $accountingClient = $invoice->accounting_client_id ? $invoice->accountingClient : null;
         $recipientCheck = \App\Services\InvoiceListStatus::recipientCheck($invoice);
+        $issuerRegion = \App\Services\IssuerRegion::forInvoice($invoice);
         $formatAmount = fn ($n) => $invoice->currency ? money_el($n, $invoice->currency) : number_el($n, 2);
         $formatQuantity = fn ($n) => rtrim(rtrim(number_el($n, 4), '0'), ',');
         $hasFile = $invoice->fileDisk() !== null;
@@ -117,6 +118,10 @@
                             <strong>{{ $name ?: '—' }}</strong>
                             @if($vat)<p>ΑΦΜ: <span class="iai-review-number">{{ $vat }}</span></p>@endif
                             @if($address)<p>{{ $address }}</p>@endif
+                            @if($loop->first)
+                                <p data-issuer-region="{{ $issuerRegion['kind'] }}"><strong>{{ $issuerRegion['label'] }}</strong>@if($issuerRegion['country']) <span>({{ $issuerRegion['country'] }})</span>@endif</p>
+                                <p>Ένδειξη από τα στοιχεία του εκδότη, όχι επιβεβαίωση ΑΦΜ ή φορολογικού χειρισμού.</p>
+                            @endif
                         </section>
                     @endforeach
                 </div>

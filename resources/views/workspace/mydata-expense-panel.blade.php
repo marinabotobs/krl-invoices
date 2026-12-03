@@ -19,6 +19,9 @@
     @elseif($invoice->lineItems->isEmpty())
         <p class="iai-review-empty">Δεν υπάρχουν αναγνωρισμένες γραμμές στο παραστατικό για να προετοιμαστεί χαρακτηρισμός.</p>
     @else
+        @if(($issuerRegion['kind'] ?? 'review') !== 'domestic')
+            <p class="iai-review-note">Για εκδότη εκτός Ελλάδας ή με μη επιβεβαιωμένη χώρα, ο λογιστής επιλέγει τον χαρακτηρισμό. Δεν προτείνεται αυτόματα κατηγορία myDATA.</p>
+        @endif
         @if($localScan && !($localScan['complete'] ?? false))
             <p class="iai-review-note">Η ανάγνωση είναι μερική. Σύγκρινε τις γραμμές και τα ποσά με το πρωτότυπο πριν ετοιμάσεις το προσχέδιο.</p>
         @endif

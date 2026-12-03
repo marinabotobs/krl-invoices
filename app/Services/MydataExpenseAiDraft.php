@@ -38,6 +38,7 @@ final class MydataExpenseAiDraft
     /** @return ?array<int, array{position:int, kind:string, category:?string}> */
     public function suggest(Invoice $invoice): ?array
     {
+        $domestic = IssuerRegion::forInvoice($invoice)['kind'] === 'domestic';
         // Only descriptions and local row positions. No identifying invoice fields or raw document.
         $lines = $invoice->lineItems->sortBy('id')->values()->map(fn ($line, int $i) => [
             'position' => $i + 1,
@@ -85,7 +86,7 @@ PROMPT;
                 }
                 $mapped[$position] = [
                     'position' => $position, 'kind' => $kind,
-                    'category' => $kind === 'service' ? 'category2_3' : null,
+                    'category' => $domestic && $kind === 'service' ? 'category2_3' : null,
                 ];
             }
             ksort($mapped);

@@ -46,7 +46,7 @@ function InvoiceDirectory({data}) {
             {data.rows.length ? <table className="iai-office-table iai-doc-table" role="table">
                 <thead role="rowgroup"><tr role="row"><th scope="col">Παραστατικό</th><th scope="col">Κατάσταση</th><th scope="col">Ανέβηκε</th><th scope="col">Ποσό</th><th scope="col">Έλεγχος</th></tr></thead>
                 <tbody role="rowgroup">{data.rows.map(row => <tr role="row" key={row.id}>
-                    <th scope="row"><a className="iai-doc-row-name" href={row.url}><FileText size={17} aria-hidden="true"/><span><strong>{row.issuer}</strong>{(row.number || row.date) && <small>{[row.number, row.date].filter(Boolean).join(' · ')}</small>}</span></a></th>
+                    <th scope="row"><a className="iai-doc-row-name" href={row.url}><FileText size={17} aria-hidden="true"/><span><strong>{row.issuer}</strong>{(row.number || row.date) && <small>{[row.number, row.date].filter(Boolean).join(' · ')}</small>}{row.state !== 'order' && row.issuerRegion && <small>{row.issuerRegion}</small>}</span></a></th>
                     <td role="cell"><span className="iai-office-mobile">Κατάσταση</span><div className="iai-doc-badges"><Badge name={row.state}/>{row.erp && <Badge name={row.erp}/>}</div></td>
                     <td role="cell"><span className="iai-office-mobile">Ανέβηκε</span><span className="iai-office-number">{row.uploaded || '—'}</span></td>
                     <td role="cell"><span className="iai-office-mobile">Ποσό</span><span className="iai-office-number">{row.amount || '—'}{row.amountLabel && <small className="iai-doc-amount-label">{row.amountLabel}</small>}</span></td>

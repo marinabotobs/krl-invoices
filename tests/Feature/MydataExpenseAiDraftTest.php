@@ -22,7 +22,7 @@ class MydataExpenseAiDraftTest extends TestCase
         $user = User::factory()->create(['company_id' => $company->id, 'role' => 'owner']);
         $invoice = Invoice::create([
             'company_id' => $company->id, 'user_id' => $user->id, 'invoice_number' => 'PRIVATE-FIXTURE-ONLY',
-            'issuer_name' => 'Private supplier name', 'issuer_vat' => '012345678',
+            'issuer_name' => 'Private supplier name', 'issuer_vat' => 'EL123456783',
             'currency' => 'EUR', 'subtotal' => 100, 'vat_total' => 24, 'grand_total' => 124,
             'file_path' => 'synthetic-only.pdf',
         ]);
@@ -52,6 +52,28 @@ class MydataExpenseAiDraftTest extends TestCase
                 ['position' => 1, 'description' => 'Web hosting'], ['position' => 2, 'description' => 'Document scanner'],
             ]);
         $this->assertSame('PRIVATE-FIXTURE-ONLY', $invoice->fresh()->invoice_number);
+    }
+
+    public function test_non_domestic_or_unclear_issuer_only_gets_descriptive_hints(): void
+    {
+        [$company, $user, $invoice] = $this->fixture();
+        config(['mydata.ai_draft' => true, 'softone.demo_company_id' => $company->id]);
+        Http::preventStrayRequests()->fake([self::LOCAL => Http::response([
+            'message' => ['content' => json_encode(['lines' => [
+                ['position' => 1, 'kind' => 'service'], ['position' => 2, 'kind' => 'possible_asset'],
+            ]])],
+        ])]);
+
+        foreach (['DE123456789', 'US123456789', '123456783'] as $vat) {
+            $invoice->update(['issuer_vat' => $vat]);
+            $this->actingAs($user)->postJson(route('invoices.mydata.ai-draft', $invoice))->assertOk()
+                ->assertJsonPath('lines.0.kind', 'service')->assertJsonPath('lines.0.category', null);
+        }
+
+        $invoice->update(['issuer_vat' => 'DE123456789']);
+        $this->get(route('invoices.show', $invoice))->assertOk()->assertSee('data-issuer-region="eu"', false)
+            ->assertSee('Ευρωπαϊκή Ένωση')->assertSee('Δεν προτείνεται αυτόματα κατηγορία myDATA.');
+        $this->get(route('invoices.index'))->assertOk()->assertSee('issuerRegion', false);
     }
 
     public function test_unapproved_or_mismatched_invoice_cannot_invoke_the_model(): void

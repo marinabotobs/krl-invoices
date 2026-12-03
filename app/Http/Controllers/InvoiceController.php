@@ -49,6 +49,7 @@ class InvoiceController extends Controller
             ? InvoiceListStatus::transfers($invoices, $companyId) : collect();
         $rows = $invoices->map(fn (Invoice $invoice) => [
             'id' => $invoice->id, 'issuer' => $invoice->issuer_name ?: 'Χωρίς εκδότη',
+            'issuerRegion' => \App\Services\IssuerRegion::forInvoice($invoice)['label'],
             'number' => $invoice->invoice_number, 'date' => $invoice->invoice_date?->format('d/m/Y'),
             'uploaded' => $invoice->created_at ? date_el($invoice->created_at) : null,
             'url' => route('invoices.show', $invoice),
