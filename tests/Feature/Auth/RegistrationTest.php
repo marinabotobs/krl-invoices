@@ -23,6 +23,7 @@ class RegistrationTest extends TestCase
         $response = $this->post('/register', [
             'name' => 'Test User',
             'company_name' => 'Synthetic Trial',
+            'vat_number' => '000000012',
             'plan_id' => 'trial',
             'terms' => '1',
             'email' => 'test@example.com',

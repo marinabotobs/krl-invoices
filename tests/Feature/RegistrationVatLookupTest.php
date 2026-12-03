@@ -37,6 +37,19 @@ class RegistrationVatLookupTest extends TestCase
             && str_contains($request->body(), '<typ:afm_called_for>000000012</typ:afm_called_for>'));
     }
 
+    public function test_registration_rejects_missing_or_invalid_vat_before_creating_an_account(): void
+    {
+        $base = [
+            'name' => 'Fixture Accountant', 'company_name' => 'Fixture Company',
+            'email' => 'missing-vat@example.test', 'terms' => '1', 'plan_id' => 'trial',
+            'password' => 'FixtureOnly!82', 'password_confirmation' => 'FixtureOnly!82',
+        ];
+        $this->from('/register')->post('/register', $base)->assertSessionHasErrors('vat_number');
+        $this->from('/register')->post('/register', $base + ['vat_number' => '000000013'])
+            ->assertSessionHasErrors('vat_number');
+        $this->assertDatabaseCount('companies', 0);
+    }
+
     public function test_trial_registration_persists_optional_confirmed_fields_without_lookup(): void
     {
         Http::fake();

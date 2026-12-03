@@ -328,7 +328,7 @@ class GreekLegalTest extends TestCase
     private function registration(Plan $plan): array
     {
         return [
-            'name' => 'Synthetic User', 'email' => 'synthetic-user@example.test', 'company_name' => 'Synthetic Co',
+            'name' => 'Synthetic User', 'email' => 'synthetic-user@example.test', 'company_name' => 'Synthetic Co', 'vat_number' => '000000012',
             'password' => 'Synthetic-Pass-2026!', 'password_confirmation' => 'Synthetic-Pass-2026!', 'plan_id' => $plan->id,
         ];
     }

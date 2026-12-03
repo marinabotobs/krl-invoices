@@ -502,7 +502,7 @@ class FreeTrialTest extends TestCase
     private function form(): array
     {
         return [
-            'name' => 'Synthetic Owner', 'email' => 'trial-owner@example.test', 'company_name' => 'Synthetic Trial Co',
+            'name' => 'Synthetic Owner', 'email' => 'trial-owner@example.test', 'company_name' => 'Synthetic Trial Co', 'vat_number' => '000000012',
             'password' => 'Synthetic-Pass-2026!', 'password_confirmation' => 'Synthetic-Pass-2026!',
             'plan_id' => 'trial', 'terms' => '1',
         ];

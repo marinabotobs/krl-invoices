@@ -61,8 +61,12 @@ final class RegistrationLookup
                 return ['status' => 'not_found'];
             }
             $field = static fn (string $key): string => $get($basic, './*[local-name()="'.$key.'"]');
-            if ($field('afm') !== $afm || $field('onomasia') === '' || $field('deactivation_flag') === '2') {
+            if ($field('afm') !== $afm || $field('onomasia') === '') {
                 return ['status' => 'not_found'];
+            }
+
+            if ($field('deactivation_flag') === '2') {
+                return ['status' => 'inactive'];
             }
 
             return ['status' => 'found', 'name' => mb_substr($field('onomasia'), 0, 255), 'source' => 'aade',

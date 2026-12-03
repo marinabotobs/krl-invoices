@@ -57,7 +57,7 @@ class SubscriptionRegistrationController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
             'company_name' => ['required', 'string', 'max:255'],
-            'vat_number' => ['nullable', new \App\Rules\Afm],
+            'vat_number' => ['required', 'string', 'max:9', new \App\Rules\Afm],
             'company_address' => ['nullable', 'string', 'max:255'],
             'workspace_type' => ['sometimes', 'required', 'string', Rule::in(['business', 'accounting'])],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
@@ -66,6 +66,7 @@ class SubscriptionRegistrationController extends Controller
                 : ['required', 'integer', Rule::exists('plans', 'id')->where('is_active', true)],
             'terms' => ['accepted'],
         ], [
+            'vat_number.required' => __('Συμπληρώστε το ΑΦΜ της επιχείρησης.'),
             'workspace_type.in' => __('Επιλέξτε Επιχείρηση ή Λογιστικό γραφείο.'),
             'terms.accepted' => __('Για να συνεχίσετε πρέπει να αποδεχτείτε τους Όρους Χρήσης.'),
             'plan_id.in' => __('Η δωρεάν δοκιμή δεν είναι διαθέσιμη αυτή τη στιγμή. Επιλέξτε πακέτο.'),

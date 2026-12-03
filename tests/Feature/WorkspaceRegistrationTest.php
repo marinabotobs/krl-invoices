@@ -19,7 +19,7 @@ class WorkspaceRegistrationTest extends TestCase
     {
         return $overrides + [
             'name' => 'Workspace Test',
-            'company_name' => 'Synthetic Workspace',
+            'company_name' => 'Synthetic Workspace', 'vat_number' => '000000012',
             'email' => 'workspace-test@example.test',
             'password' => 'Local-Synthetic-Test!9',
             'password_confirmation' => 'Local-Synthetic-Test!9',
