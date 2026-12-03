@@ -10,7 +10,8 @@ return new class extends Migration
     {
         Schema::create('accounting_client_mydata_connections', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('accounting_client_id')->unique()->constrained()->cascadeOnDelete();
+            $table->foreignId('accounting_client_id')->unique()
+                ->constrained(indexName: 'client_mydata_client_fk')->cascadeOnDelete();
             $table->string('recipient_vat', 9);
             $table->text('username');
             $table->text('subscription_key');
