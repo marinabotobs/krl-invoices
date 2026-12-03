@@ -2,6 +2,8 @@
 
 return [
 
+    'local_https_proxy' => (bool) env('INVOICEAI_LOCAL_HTTPS_PROXY', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application Name
