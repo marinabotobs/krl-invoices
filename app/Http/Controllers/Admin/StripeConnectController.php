@@ -139,11 +139,14 @@ class StripeConnectController extends Controller
         $validated = $request->validate([
             'stripe_publishable_key' => ['nullable', 'string', 'max:255', 'regex:/\Apk_(test|live)_[A-Za-z0-9_]+\z/'],
             'stripe_secret_key' => ['nullable', 'string', 'max:255', 'regex:/\A(?:sk|rk)_(test|live)_[A-Za-z0-9_]+\z/'],
+            'stripe_webhook_action' => ['nullable', 'in:keep,replace'],
             'stripe_webhook_secret' => ['nullable', 'string', 'max:255', 'regex:/\Awhsec_[A-Za-z0-9_]+\z/'],
         ]);
         $public = $validated['stripe_publishable_key'] ?? $settings->stripe_publishable_key;
         $secret = $validated['stripe_secret_key'] ?? $settings->stripe_secret_key;
         $webhook = $validated['stripe_webhook_secret'] ?? null;
+        $existingWebhook = $settings->stripe_webhook_secret;
+        $webhookAction = $validated['stripe_webhook_action'] ?? null;
         if (! $public || ! $secret) {
             throw ValidationException::withMessages(['stripe_secret_key' => 'Στην πρώτη ρύθμιση χρειάζονται το δημοσιεύσιμο και το μυστικό κλειδί.']);
         }
@@ -154,6 +157,26 @@ class StripeConnectController extends Controller
         }
 
         $keysChanged = $public !== $settings->stripe_publishable_key || $secret !== $settings->stripe_secret_key;
+        if ($webhookAction === 'replace' && $webhook === null) {
+            throw ValidationException::withMessages(['stripe_webhook_secret' => 'Εισαγάγετε το νέο μυστικό υπογραφής webhook.']);
+        }
+        if ($webhookAction === 'keep' && $webhook !== null) {
+            throw ValidationException::withMessages(['stripe_webhook_action' => 'Επιλέξτε αντικατάσταση για να αποθηκεύσετε νέο μυστικό webhook.']);
+        }
+
+        if ($keysChanged && $existingWebhook !== null) {
+            if ($webhookAction === null) {
+                throw ValidationException::withMessages(['stripe_webhook_action' => 'Επιλέξτε ρητά αν θα διατηρήσετε ή θα αντικαταστήσετε το μυστικό webhook.']);
+            }
+            if ($webhookAction === 'keep') {
+                $previousMode = explode('_', (string) $settings->stripe_publishable_key)[1] ?? '';
+                if ($mode !== $previousMode) {
+                    throw ValidationException::withMessages(['stripe_webhook_action' => 'Για αλλαγή μεταξύ test και live απαιτείται νέο μυστικό webhook.']);
+                }
+                $webhook = $existingWebhook;
+            }
+        }
+
         if ($keysChanged) {
             $settings->update([
                 'stripe_publishable_key' => $public,

@@ -26,8 +26,15 @@ function StripeAdmin({ data }) {
                     <p>Χρησιμοποίησε κλειδιά από το ίδιο περιβάλλον. Τα μυστικά αποθηκεύονται κρυπτογραφημένα και δεν εμφανίζονται ξανά.</p>
                     {field('stripe_publishable_key','Δημοσιεύσιμο κλειδί',data.hasPublic,'pk_test_…',false,true)}
                     {field('stripe_secret_key','Μυστικό κλειδί',data.hasSecret,'sk_test_… ή rk_test_…',true,true)}
-                    {field('stripe_webhook_secret','Μυστικό υπογραφής webhook',data.hasWebhook,'whsec_…',true)}
-                    <p>Όταν αλλάζουν τα κλειδιά API, καταχώρισε και το αντίστοιχο μυστικό webhook.</p>
+                    {data.hasWebhook&&<label htmlFor="stripe_webhook_action">Χειρισμός μυστικού webhook
+                        <select id="stripe_webhook_action" name="stripe_webhook_action" defaultValue="">
+                            <option value="">Επίλεξε ενέργεια αν αλλάζεις κλειδιά API</option>
+                            <option value="keep">Διατήρηση για τον ίδιο λογαριασμό και περιβάλλον</option>
+                            <option value="replace">Αντικατάσταση με νέο μυστικό</option>
+                        </select>
+                    </label>}
+                    {field('stripe_webhook_secret','Μυστικό υπογραφής webhook',false,data.hasWebhook?'Άφησέ το κενό αν δεν το αντικαθιστάς':'whsec_…',true)}
+                    <p>Για αλλαγή λογαριασμού, περιβάλλοντος ή endpoint, χρησιμοποίησε το νέο μυστικό webhook. Η αλλαγή περιβάλλοντος δεν διατηρεί το παλιό μυστικό.</p>
                     <button className="iai-work-primary" type="submit">Αποθήκευση ρυθμίσεων</button>
                 </form>
             </section>

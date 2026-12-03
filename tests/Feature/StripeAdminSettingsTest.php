@@ -77,4 +77,58 @@ class StripeAdminSettingsTest extends TestCase
         $this->assertSame('whsec_fixture_private', $saved->stripe_webhook_secret);
         $this->assertSame('acct_fixture', $saved->account_details['account_id']);
     }
+    public function test_rotating_an_api_key_never_silently_clears_the_webhook_secret(): void
+    {
+        $settings = StripeSettings::getInstance();
+        $settings->update([
+            'stripe_publishable_key' => 'pk_test_old_public',
+            'stripe_secret_key' => 'sk_test_old_private',
+            'stripe_webhook_secret' => 'whsec_old_fixture',
+            'is_connected' => true,
+            'livemode' => 'test',
+        ]);
+        $this->actingAs($this->admin())->from('/admin/stripe/setup');
+        $rotated = ['stripe_secret_key' => 'sk_test_new_private'];
+
+        $this->post('/admin/stripe/save-credentials', $rotated)
+            ->assertSessionHasErrors('stripe_webhook_action');
+        $settings->refresh();
+        $this->assertSame('sk_test_old_private', $settings->stripe_secret_key);
+        $this->assertSame('whsec_old_fixture', $settings->stripe_webhook_secret);
+        $this->assertTrue($settings->isConfigured());
+
+        $this->post('/admin/stripe/save-credentials', $rotated + ['stripe_webhook_action' => 'keep'])
+            ->assertSessionHas('success');
+        $settings->refresh();
+        $this->assertSame('sk_test_new_private', $settings->stripe_secret_key);
+        $this->assertSame('whsec_old_fixture', $settings->stripe_webhook_secret);
+        $this->assertFalse($settings->isConfigured());
+    }
+
+    public function test_a_change_of_mode_requires_a_replacement_webhook_secret(): void
+    {
+        $settings = StripeSettings::getInstance();
+        $settings->update([
+            'stripe_publishable_key' => 'pk_test_old_public',
+            'stripe_secret_key' => 'sk_test_old_private',
+            'stripe_webhook_secret' => 'whsec_old_fixture',
+            'is_connected' => true,
+            'livemode' => 'test',
+        ]);
+        $this->actingAs($this->admin())->from('/admin/stripe/setup');
+        $next = ['stripe_publishable_key' => 'pk_live_fixture_public', 'stripe_secret_key' => 'sk_live_fixture_private'];
+
+        $this->post('/admin/stripe/save-credentials', $next + ['stripe_webhook_action' => 'keep'])
+            ->assertSessionHasErrors('stripe_webhook_action');
+        $this->post('/admin/stripe/save-credentials', $next + ['stripe_webhook_action' => 'replace'])
+            ->assertSessionHasErrors('stripe_webhook_secret');
+        $this->assertSame('whsec_old_fixture', $settings->refresh()->stripe_webhook_secret);
+        $this->assertTrue($settings->isConfigured());
+
+        $this->post('/admin/stripe/save-credentials', $next + ['stripe_webhook_action' => 'replace', 'stripe_webhook_secret' => 'whsec_new_fixture'])
+            ->assertSessionHas('success');
+        $this->assertSame('live', $settings->refresh()->livemode);
+        $this->assertSame('whsec_new_fixture', $settings->stripe_webhook_secret);
+        $this->assertFalse($settings->isConfigured());
+    }
 }
