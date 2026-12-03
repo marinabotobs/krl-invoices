@@ -69,3 +69,5 @@
 }
 
 @media (max-width:345px) { .iai-office-search {flex-wrap:wrap} .iai-office-search label {flex-basis:100%} }
+
+.iai-office-client-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}

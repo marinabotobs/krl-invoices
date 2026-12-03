@@ -5,6 +5,8 @@ import '../../../public/css/invoiceai-invoice-directory.css';
 
 const number = new Intl.NumberFormat('el-GR');
 const labels = {
+    credit: ['Πιστωτικό myDATA', CircleHelp],
+    cancelled: ['Ακυρώθηκε στο myDATA Sandbox', CircleHelp],
     order: ['Επιβεβαίωση παραγγελίας', ShoppingBag],
     review: ['Χρειάζεται έλεγχο', CircleHelp],
     uploaded: ['Ανέβηκε', Upload],

@@ -1,11 +1,11 @@
 <?php
 
+use App\Http\Controllers\AccountingClientController;
 use App\Http\Controllers\Admin\CompanyWizardController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\StripeConnectController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\ApiTokenController;
-use App\Http\Controllers\AccountingClientController;
 use App\Http\Controllers\Auth\SubscriptionRegistrationController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\CompanyController;
@@ -13,8 +13,8 @@ use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\InvoiceCsvExportController;
 use App\Http\Controllers\InvoiceWorkspaceController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\SoftoneController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\SoftoneController;
 use App\Http\Controllers\Webhooks\StripeWebhookController;
 use App\Http\Controllers\WhatsAppSettingsController;
 use Illuminate\Support\Facades\Route;
@@ -53,6 +53,15 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/accounting/clients', [AccountingClientController::class, 'index'])->name('accounting.clients.index');
     Route::post('/accounting/clients', [AccountingClientController::class, 'store'])->middleware('throttle:20,1')->name('accounting.clients.store');
+    Route::get('/accounting/clients/{client}/mydata', [\App\Http\Controllers\ClientMydataSandboxController::class, 'show'])
+        ->whereNumber('client')->name('accounting.clients.mydata');
+    Route::put('/accounting/clients/{client}/mydata', [\App\Http\Controllers\ClientMydataSandboxController::class, 'update'])
+        ->whereNumber('client')->middleware('throttle:8,1')->name('accounting.clients.mydata.update');
+    Route::post('/accounting/clients/{client}/mydata', [\App\Http\Controllers\ClientMydataSandboxController::class, 'fetch'])
+        ->whereNumber('client')->middleware('throttle:4,1')->name('accounting.clients.mydata.fetch');
+
+    Route::post('/accounting/clients/{client}/mydata/reset-demo', \App\Http\Controllers\ResetMydataSandboxCopiesController::class)
+        ->middleware('throttle:2,1')->name('accounting.clients.mydata.reset-demo');
 
     Route::get('/accounting/mydata/preview', \App\Http\Controllers\MydataIncomingPreviewController::class)->name('accounting.mydata.preview');
 

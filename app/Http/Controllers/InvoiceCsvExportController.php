@@ -10,6 +10,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 final class InvoiceCsvExportController extends Controller
 {
     private const PROCESSING = [
+        'credit' => 'Πιστωτικό myDATA Sandbox',
+        'cancelled' => 'Ακυρώθηκε στο myDATA Sandbox',
         'order' => 'Επιβεβαίωση παραγγελίας',
         'review' => 'Χρειάζεται έλεγχο',
         'uploaded' => 'Ανέβηκε',

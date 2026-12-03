@@ -17,6 +17,7 @@ class Plan extends Model
         'description',
         'price',
         'invoice_limit',
+        'accounting_client_limit',
         'features',
         'is_active',
         'sort_order',
@@ -25,6 +26,7 @@ class Plan extends Model
     protected $casts = [
         'price' => 'decimal:2',
         'invoice_limit' => 'integer',
+        'accounting_client_limit' => 'integer',
         'features' => 'array',
         'is_active' => 'boolean',
         'sort_order' => 'integer',

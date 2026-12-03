@@ -8,7 +8,11 @@
             <p>Προετοιμασία για τον λογιστή, από την πλευρά του λήπτη. Δεν γίνεται διαβίβαση στην ΑΑΔΕ.</p>
         </div>
     </header>
-    @if(($orderConfirmation ?? null) !== null)
+    @if($invoice->mydata_sandbox_cancelled_at)
+        <p class="iai-review-empty">Το παραστατικό ακυρώθηκε στο myDATA Sandbox και δεν μπορεί να χαρακτηριστεί.</p>
+    @elseif(in_array($invoice->mydata_sandbox_type, ['5.1','5.2'], true))
+        <p class="iai-review-empty">Το πιστωτικό εξετάζεται χωριστά από το αρχικό τιμολόγιο. Ο χαρακτηρισμός πιστωτικών δεν είναι ενεργός.</p>
+    @elseif(($orderConfirmation ?? null) !== null)
         <p class="iai-review-empty">Δεν είναι διαθέσιμο για επιβεβαίωση παραγγελίας. Χρειάζεται το αντίστοιχο τιμολόγιο.</p>
     @elseif(($recipientCheck ?? null) === 'mismatch')
         <p class="iai-review-empty">Το ΑΦΜ λήπτη δεν συμφωνεί με τον πελάτη. Δεν ανοίγει προσχέδιο εξόδου μέχρι να διορθωθεί η αντιστοίχιση του παραστατικού.</p>
@@ -25,7 +29,7 @@
                 'aiUrl' => \App\Services\MydataExpenseAiDraft::available($invoice, (int) auth()->user()->company_id)
                     ? route('invoices.mydata.ai-draft', $invoice) : null,
                 'lines' => $invoice->lineItems->sortBy('id')->values()->map(fn ($line, $index) => [
-                    'position' => $index + 1,
+                    'position' => $line->mydata_line_number ?? ($index + 1),
                     'description' => $line->description,
                     'amount' => $line->line_total,
                     'displayAmount' => $invoice->currency

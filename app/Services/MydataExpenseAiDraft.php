@@ -9,7 +9,9 @@ use Throwable;
 final class MydataExpenseAiDraft
 {
     private const API = 'http://127.0.0.1:11439/api/chat';
+
     private const KINDS = ['service', 'goods', 'material', 'possible_asset', 'review'];
+
     public const MAX_LINES = 40;
 
     public static function available(Invoice $invoice, int $companyId): bool
@@ -24,7 +26,7 @@ final class MydataExpenseAiDraft
             || $invoice->discounts->isNotEmpty() || $invoice->otherCharges->isNotEmpty()
             || ($scan['order_confirmation'] ?? LocalOrderConfirmation::read($scan['text'] ?? '')) !== null
             || in_array(InvoiceListStatus::recipientCheck($invoice), ['mismatch', 'unknown'], true)
-            || $invoice->currency !== 'EUR' || ! $invoice->totals_match
+            || $invoice->mydata_sandbox_mark !== null || $invoice->currency !== 'EUR' || ! $invoice->totals_match
             || $invoice->lineItems->isEmpty() || $invoice->lineItems->count() > self::MAX_LINES) {
             return false;
         }

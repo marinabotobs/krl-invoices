@@ -6,8 +6,8 @@ use App\Models\Invoice;
 use App\Models\InvoiceDiscount;
 use App\Models\InvoiceLineItem;
 use App\Models\InvoiceOtherCharge;
-use App\Notifications\WhatsApp\InvoiceProcessed;
 use App\Notifications\WhatsApp\InvoiceFailed;
+use App\Notifications\WhatsApp\InvoiceProcessed;
 use App\Notifications\WhatsApp\UsageWarning;
 use App\Services\ClaudeInvoiceExtractor;
 use App\Services\DemoInvoiceSample;
@@ -21,6 +21,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Throwable;
 
 class InvoiceController extends Controller
 {
@@ -132,9 +134,10 @@ class InvoiceController extends Controller
             return back()->with('error', 'Η τοπική προσομοίωση δέχεται μόνο το συνθετικό δείγμα. Δεν αποθηκεύτηκε ούτε στάλθηκε το αρχείο σας.');
         }
         $unlimitedPreview = SoftoneGateway::unlimitedPreviewUploads($request->user(), (int) $company?->id);
-        // Local free trial (only when there is no active paid subscription): total limit and
+        $manualContract = ! $unlimitedPreview && ! $request->user()->is_super_admin && ($company?->hasManualInvoiceContract() ?? false);
+        // Local free trial (unless paid or on a manual contract): total limit and
         // end date are enforced per file with an atomic reservation below.
-        $trial = ($company && !$unlimitedPreview && !$request->user()->is_super_admin) ? $company->governingTrial() : null;
+        $trial = ($company && ! $unlimitedPreview && ! $request->user()->is_super_admin) ? $company->governingTrial() : null;
 
         if ($trial) {
             $denial = $trial->denial(count($files));
@@ -142,8 +145,8 @@ class InvoiceController extends Controller
             if ($denial) {
                 return redirect()->route('billing.plans')->with('error', $denial['message']);
             }
-        } elseif ($company && !$unlimitedPreview && !$request->user()->is_super_admin) {
-            if (!$company->hasActiveSubscription()) {
+        } elseif ($company && ! $unlimitedPreview && ! $request->user()->is_super_admin) {
+            if (! $company->hasInvoiceEntitlement()) {
                 return redirect()->route('billing.plans')
                     ->with('error', 'Επιλέξτε πακέτο συνδρομής για να ανεβάσετε τιμολόγια.');
             }
@@ -151,11 +154,16 @@ class InvoiceController extends Controller
             $remaining = $company->invoicesRemainingThisMonth();
 
             if (count($files) > $remaining) {
+                if ($manualContract) {
+                    return back()->with('error', 'Το λογιστικό γραφείο μπορεί να ανεβάσει ακόμη '.number_el($remaining)
+                        .' παραστατικά αυτόν τον μήνα (όριο '.number_el($company->invoiceLimit()).').');
+                }
                 $plan = $company->currentPlan();
+
                 return back()->with('error',
-                    "Αυτόν τον μήνα μπορείτε να ανεβάσετε ακόμη {$remaining} τιμολόγιο/α. " .
-                    "Το πακέτο {$plan->name} περιλαμβάνει {$plan->invoice_limit} τιμολόγια τον μήνα. " .
-                    "Αναβαθμίστε το πακέτο σας για περισσότερα."
+                    "Αυτόν τον μήνα μπορείτε να ανεβάσετε ακόμη {$remaining} τιμολόγιο/α. ".
+                    "Το πακέτο {$plan->name} περιλαμβάνει {$plan->invoice_limit} τιμολόγια τον μήνα. ".
+                    'Αναβαθμίστε το πακέτο σας για περισσότερα.'
                 );
             }
         }
@@ -178,14 +186,25 @@ class InvoiceController extends Controller
             $originalFilename = $file->getClientOriginalName();
 
             // Trial: take the slot before any storage/extraction; fails closed when expired/full.
-            if ($trial && !$trial->reserveSlot()) {
-                $errors[] = $originalFilename . ': ' . ($trial->denial()['message'] ?? 'Η δωρεάν δοκιμή δεν επιτρέπει άλλα τιμολόγια.');
+            if ($trial && ! $trial->reserveSlot()) {
+                $errors[] = $originalFilename.': '.($trial->denial()['message'] ?? 'Η δωρεάν δοκιμή δεν επιτρέπει άλλα τιμολόγια.');
+
                 continue;
             }
 
-            $path = $file->store('invoices', Invoice::FILE_DISK);
+            $reservedUsage = $manualContract ? $company->reserveManualInvoiceSlot() : null;
+            if ($manualContract && $reservedUsage === null) {
+                $errors[] = $originalFilename.': Συμπληρώθηκε το μηνιαίο όριο ή άλλαξε η χειροκίνητη συμφωνία του γραφείου.';
 
+                continue;
+            }
+
+            $path = null;
             try {
+                $path = $file->store('invoices', Invoice::FILE_DISK);
+                if (! is_string($path) || $path === '') {
+                    throw new RuntimeException('Invoice file could not be stored.');
+                }
                 if ($demo) {
                     if (DemoInvoiceSample::matches($file)) {
                         $extractedData = DemoInvoiceSample::fields();
@@ -197,7 +216,7 @@ class InvoiceController extends Controller
                     $extractedData = $extractor->extract($path, Invoice::FILE_DISK);
                 }
 
-                $invoice = DB::transaction(function () use ($extractedData, $path, $originalFilename, $request, $client, $company, $unlimitedPreview, $trial) {
+                $invoice = DB::transaction(function () use ($extractedData, $path, $originalFilename, $request, $client, $company, $unlimitedPreview, $trial, $reservedUsage) {
                     $invoice = Invoice::create([
                         'user_id' => $request->user()->id,
                         'accounting_client_id' => $client?->id,
@@ -218,7 +237,7 @@ class InvoiceController extends Controller
                         'raw_response' => $extractedData['raw_response'] ?? null,
                     ]);
 
-                    if (!empty($extractedData['line_items'])) {
+                    if (! empty($extractedData['line_items'])) {
                         foreach ($extractedData['line_items'] as $item) {
                             InvoiceLineItem::create([
                                 'invoice_id' => $invoice->id,
@@ -231,7 +250,7 @@ class InvoiceController extends Controller
                         }
                     }
 
-                    if (!empty($extractedData['discounts'])) {
+                    if (! empty($extractedData['discounts'])) {
                         foreach ($extractedData['discounts'] as $discount) {
                             InvoiceDiscount::create([
                                 'invoice_id' => $invoice->id,
@@ -241,7 +260,7 @@ class InvoiceController extends Controller
                         }
                     }
 
-                    if (!empty($extractedData['other_charges'])) {
+                    if (! empty($extractedData['other_charges'])) {
                         foreach ($extractedData['other_charges'] as $charge) {
                             InvoiceOtherCharge::create([
                                 'invoice_id' => $invoice->id,
@@ -251,7 +270,7 @@ class InvoiceController extends Controller
                         }
                     }
 
-                    if ($company && !$unlimitedPreview && !$request->user()->is_super_admin && !$trial) {
+                    if ($company && ! $unlimitedPreview && ! $request->user()->is_super_admin && ! $trial && ! $reservedUsage) {
                         $company->incrementInvoiceUsage();
                     }
 
@@ -266,30 +285,35 @@ class InvoiceController extends Controller
                     if (! $demo && $client === null) {
                         $request->user()->notify(new InvoiceProcessed($invoice));
                     }
-                } catch (Exception $e) {
+                } catch (Throwable $e) {
                     Log::warning('WhatsApp notification failed for processed invoice', ['exception' => get_class($e), 'invoice_id' => $invoice->id]);
                 }
 
                 // A notification failure after commit must not remove the persisted original.
-                if (! $demo && $company && !$unlimitedPreview && !$request->user()->is_super_admin && !$trial) {
+                if (! $demo && $company && ! $unlimitedPreview && ! $request->user()->is_super_admin && ! $trial && ! $manualContract) {
                     try {
                         $this->checkUsageWarning($request->user(), $company);
-                    } catch (Exception $e) {
+                    } catch (Throwable $e) {
                         Log::warning('Invoice usage notification failed', ['exception' => get_class($e)]);
                     }
                 }
 
-            } catch (Exception $e) {
-                Storage::disk(Invoice::FILE_DISK)->delete($path);
+            } catch (Throwable $e) {
                 $trial?->releaseSlot();
+                if ($reservedUsage !== null) {
+                    $company->releaseManualInvoiceSlot($reservedUsage);
+                }
+                if (is_string($path)) {
+                    Storage::disk(Invoice::FILE_DISK)->delete($path);
+                }
                 $safe = $e instanceof \App\Exceptions\InvoiceExtractionException;
-                $errors[] = $originalFilename . ': ' . ($safe ? $e->getMessage() : 'Σφάλμα κατά την επεξεργασία. Δοκιμάστε ξανά.');
+                $errors[] = $originalFilename.': '.($safe ? $e->getMessage() : 'Σφάλμα κατά την επεξεργασία. Δοκιμάστε ξανά.');
 
                 // No exception message for unexpected errors: DB errors can carry invoice values.
                 Log::error('Invoice processing failed', [
                     'exception' => get_class($e),
                     'error' => $safe ? $e->getMessage() : null,
-                    'at' => basename($e->getFile()) . ':' . $e->getLine(),
+                    'at' => basename($e->getFile()).':'.$e->getLine(),
                     'file' => $originalFilename,
                 ]);
 
@@ -311,15 +335,15 @@ class InvoiceController extends Controller
         if ($processedCount === 0) {
             return back()
                 ->withInput()
-                ->withErrors(['invoice_files' => 'Δεν ήταν δυνατή η επεξεργασία κανενός αρχείου. ' . implode('; ', $errors)]);
+                ->withErrors(['invoice_files' => 'Δεν ήταν δυνατή η επεξεργασία κανενός αρχείου. '.implode('; ', $errors)]);
         }
 
         $message = $processedCount === 1
             ? 'Το τιμολόγιο επεξεργάστηκε και αποθηκεύτηκε. Ελέγξτε τα στοιχεία πριν τα χρησιμοποιήσετε.'
             : "Επεξεργάστηκαν και αποθηκεύτηκαν {$processedCount} τιμολόγια. Ελέγξτε τα στοιχεία πριν τα χρησιμοποιήσετε.";
 
-        if (!empty($errors)) {
-            $message .= ' Ορισμένα αρχεία απέτυχαν: ' . implode('; ', $errors);
+        if (! empty($errors)) {
+            $message .= ' Ορισμένα αρχεία απέτυχαν: '.implode('; ', $errors);
         }
 
         if ($demo && ! $usedLocalScanner) {
@@ -338,7 +362,7 @@ class InvoiceController extends Controller
     protected function checkUsageWarning($user, $company): void
     {
         $plan = $company->currentPlan();
-        if (!$plan || $plan->invoice_limit <= 0) {
+        if (! $plan || $plan->invoice_limit <= 0) {
             return;
         }
 

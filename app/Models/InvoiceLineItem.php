@@ -20,6 +20,8 @@ class InvoiceLineItem extends Model
         'unit_price',
         'vat_rate',
         'line_total',
+        'mydata_line_number',
+        'mydata_line_vat',
     ];
 
     /**
@@ -30,6 +32,7 @@ class InvoiceLineItem extends Model
         'unit_price' => 'decimal:2',
         'vat_rate' => 'decimal:2',
         'line_total' => 'decimal:2',
+        'mydata_line_vat' => 'decimal:2',
     ];
 
     /**

@@ -5,11 +5,18 @@
         $data = [
             'rows' => $clients->map(fn ($client) => [
                 'id' => $client->id, 'name' => $client->name, 'vat' => $client->vat_number, 'count' => $client->invoices_count,
+                'mydata' => (\App\Services\Aade\MydataSandboxReader::clientAvailable('sandbox') || \App\Services\Aade\MydataSandboxReader::clientAvailable('production')) && $canAdd && \Illuminate\Support\Facades\Route::has('accounting.clients.mydata')
+                    ? route('accounting.clients.mydata', ['client' => $client->id]) : null,
                 'upload' => route('invoices.create', ['client' => $client->id]), 'documents' => route('invoices.index', ['client' => $client->id]),
             ])->all(),
             'total' => $clientCount, 'matched' => $clients->total(), 'page' => $clients->currentPage(),
             'lastPage' => $clients->lastPage(), 'previous' => $clients->previousPageUrl(), 'next' => $clients->nextPageUrl(),
             'name' => $companyName, 'query' => $query,
+            'clientLimit' => $clientLimit ?? null, 'clientSlotsRemaining' => $clientSlotsRemaining ?? null,
+            'clientLimitReached' => $clientLimitReached ?? false,
+            'invoiceLimit' => $invoiceLimit ?? null, 'invoiceUsed' => $invoiceUsed ?? null,
+            'unlimitedPreviewUploads' => $unlimitedPreviewUploads ?? false,
+            'manualInvoiceContract' => $manualInvoiceContract ?? false,
             'index' => route('accounting.clients.index'), 'create' => route('accounting.clients.store'),
             'documents' => route('invoices.index'), 'token' => csrf_token(), 'canAdd' => $canAdd,
             'old' => ['name' => is_string(old('name')) ? old('name') : '', 'vat' => is_string(old('vat_number')) ? old('vat_number') : ''],
@@ -35,7 +42,10 @@
             @forelse($clients as $client)
                 <p><strong>{{ $client->name }}</strong>
                     <a href="{{ route('invoices.create', ['client' => $client->id]) }}" aria-label="Ανέβασμα για {{ $client->name }}">Ανέβασμα</a>
-                    · <a href="{{ route('invoices.index', ['client' => $client->id]) }}">Παραστατικά</a></p>
+                    · <a href="{{ route('invoices.index', ['client' => $client->id]) }}">Παραστατικά</a>
+                    @if((\App\Services\Aade\MydataSandboxReader::clientAvailable('sandbox') || \App\Services\Aade\MydataSandboxReader::clientAvailable('production')) && $canAdd && \Illuminate\Support\Facades\Route::has('accounting.clients.mydata'))
+                        · <a href="{{ route('accounting.clients.mydata', ['client' => $client->id]) }}">myDATA Sandbox</a>
+                    @endif</p>
             @empty
                 <p>{{ $query ? 'Δεν βρέθηκαν πελάτες.' : 'Δεν έχουν προστεθεί πελάτες.' }}</p>
             @endforelse
@@ -45,7 +55,7 @@
                     @if($clients->nextPageUrl())<a href="{{ $clients->nextPageUrl() }}">Επόμενη</a>@endif
                 </nav>
             @endif
-            @if($canAdd)
+            @if($canAdd && !($clientLimitReached ?? false))
                 <form action="{{ route('accounting.clients.store') }}" method="POST" class="iai-accounting-form">
                     @csrf
                     <label>Επωνυμία <input name="name" value="{{ old('name') }}" maxlength="180" required></label>

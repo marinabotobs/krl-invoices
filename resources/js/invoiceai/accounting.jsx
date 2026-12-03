@@ -17,6 +17,7 @@ function AccountingOffice({ data }) {
     function close() { setOpening(false); add.current?.focus(); }
     useEffect(() => { if (opening) input.current?.focus(); }, [opening]);
 
+    const canCreate = data.canAdd && !data.clientLimitReached;
     return <div className="iai-office">
         <header className="iai-office-head">
             <div>
@@ -26,10 +27,19 @@ function AccountingOffice({ data }) {
             </div>
             <div className="iai-office-head-tools">
                 <a className="iai-work-secondary" href={data.documents}><FileText size={16} aria-hidden="true"/>Όλα τα παραστατικά</a>
-                {data.canAdd && <button ref={add} type="button" className="iai-work-primary" aria-expanded={opening} aria-controls="office-new-client" onClick={() => opening ? close() : setOpening(true)}><Plus size={18} aria-hidden="true"/>Νέος πελάτης</button>}
+                {canCreate && <button ref={add} type="button" className="iai-work-primary" aria-expanded={opening} aria-controls="office-new-client" onClick={() => opening ? close() : setOpening(true)}><Plus size={18} aria-hidden="true"/>Νέος πελάτης</button>}
             </div>
         </header>
-        {data.canAdd && <section id="office-new-client" hidden={!opening} className="iai-office-add" aria-labelledby="office-new-title">
+        {(data.clientLimit !== null || data.invoiceLimit !== null || data.unlimitedPreviewUploads) &&
+            <section className="iai-work-panel" aria-label="Όρια γραφείου">
+                {data.manualInvoiceContract && <strong>Ειδική συμφωνία γραφείου</strong>}
+                {data.clientLimit !== null && <p>Πελάτες γραφείου: {number.format(data.total)} / {number.format(data.clientLimit)}.
+                    {data.clientSlotsRemaining > 0 ? ' Απομένουν '+number.format(data.clientSlotsRemaining)+'.' : ' Συμπληρώθηκε το όριο πελατών.'}</p>}
+                {data.unlimitedPreviewUploads
+                    ? <p>Δοκιμαστικές μεταφορτώσεις χωρίς όριο.</p>
+                    : data.invoiceLimit !== null && <p>Παραστατικά μήνα: {number.format(data.invoiceUsed ?? 0)} / {number.format(data.invoiceLimit)}.</p>}
+            </section>}
+        {canCreate && <section id="office-new-client" hidden={!opening} className="iai-office-add" aria-labelledby="office-new-title">
             <div><h2 id="office-new-title">Νέος πελάτης</h2><p>Τα παραστατικά του θα οργανώνονται σε δική του λίστα.</p></div>
             <form action={data.create} method="post">
                 <input type="hidden" name="_token" value={data.token}/>
@@ -61,7 +71,7 @@ function AccountingOffice({ data }) {
                     <th scope="row"><a className="iai-office-client" href={row.documents}><span aria-hidden="true">{initials(row.name) || '•'}</span><strong>{row.name}</strong></a></th>
                     <td role="cell"><span className="iai-office-mobile">ΑΦΜ</span><span className="iai-office-number">{row.vat || '—'}</span></td>
                     <td role="cell"><span className="iai-office-mobile">Παραστατικά</span><a className="iai-office-documents" href={row.documents} aria-label={'Παραστατικά: ' + row.name}><FileText size={15} aria-hidden="true"/>{number.format(row.count)}</a></td>
-                    <td role="cell"><a className="iai-work-secondary iai-office-upload" href={row.upload} aria-label={'Ανέβασμα για ' + row.name}><Upload size={15} aria-hidden="true"/>Ανέβασμα</a></td>
+                    <td role="cell"><div className="iai-office-client-actions"><a className="iai-work-secondary iai-office-upload" href={row.upload} aria-label={'Ανέβασμα για ' + row.name}><Upload size={15} aria-hidden="true"/>Ανέβασμα</a>{row.mydata&&<a className="iai-work-secondary" aria-label={'myDATA Sandbox για ' + row.name} href={row.mydata}>myDATA</a>}</div></td>
                 </tr>)}</tbody>
             </table> : <div className="iai-office-empty">
                 <Building2 size={25} aria-hidden="true"/>

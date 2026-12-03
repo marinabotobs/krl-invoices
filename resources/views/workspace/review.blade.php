@@ -18,6 +18,8 @@
         $observed = $localScan['observed_totals'] ?? [];
         $aiRead = $localScan['ai'] ?? false;
         $observedLines = $localScan['observed_lines'] ?? [];
+        $sandboxReceipt = isset($invoice->mydata_sandbox_mark);
+        $sandboxCredit = $sandboxReceipt && in_array($invoice->mydata_sandbox_type, ['5.1','5.2'], true);
         $requiresAttention = $localIncomplete || !$invoice->totals_match || in_array($recipientCheck, ['mismatch', 'unknown'], true);
     @endphp
     <article class="iai-invoice-review" aria-labelledby="invoice-review-title">
@@ -27,9 +29,16 @@
         <header class="iai-review-heading">
             <div class="iai-review-heading-copy">
                 @if($accountingClient)<p class="iai-eyecap">Πελάτης: {{ $accountingClient->name }}</p>@endif
-                <h1 id="invoice-review-title">{{ $orderConfirmation !== null ? 'Επιβεβαίωση παραγγελίας' : 'Έλεγχος τιμολογίου' }}</h1>
+                <h1 id="invoice-review-title">{{ $orderConfirmation !== null ? 'Επιβεβαίωση παραγγελίας' : ($sandboxCredit ? 'Έλεγχος πιστωτικού' : 'Έλεγχος τιμολογίου') }}</h1>
                 @if($orderConfirmation === null)<p class="iai-review-id">{{ $invoice->invoice_number ?: 'Χωρίς αριθμό' }} · {{ $invoice->invoice_date?->format('d/m/Y') ?: 'Χωρίς ημερομηνία' }}</p>@endif
             </div>
+            @if($sandboxCredit && !empty($invoice->mydata_sandbox_correlated))
+                <p class="iai-review-note">Συσχετίζεται με MARK {{ implode(', ', $invoice->mydata_sandbox_correlated) }}.</p>
+            @endif
+            @if($invoice->mydata_sandbox_cancelled_at)
+                <p class="iai-alert">Ακυρώθηκε στο myDATA Sandbox.@if($invoice->mydata_sandbox_replaced_by) Νέο MARK: {{ $invoice->mydata_sandbox_replaced_by }}.@endif</p>
+            @endif
+            @if($sandboxReceipt)<p class="iai-review-note">Λήψη από myDATA Sandbox · MARK {{ $invoice->mydata_sandbox_mark }} · Δεν υπάρχει αρχικό PDF.</p>@endif
             <nav class="iai-review-actions" aria-label="Ενέργειες ελέγχου">
                 @if(!empty($detailRows))
                     <a class="iai-work-secondary" href="#review-detail">Αναλυτικές χρεώσεις ({{ count($detailRows) }})</a>
@@ -37,7 +46,7 @@
                 @if($original)
                     <a class="iai-work-secondary" href="#review-original">@include('partials.obs-icon', ['name' => 'doc']) Πρωτότυπο</a>
                 @endif
-                @if($orderConfirmation === null && $recipientCheck !== 'mismatch' && $invoice->lineItems->isNotEmpty())
+                @if(!$sandboxCredit && !$invoice->mydata_sandbox_cancelled_at && $orderConfirmation === null && $recipientCheck !== 'mismatch' && $invoice->lineItems->isNotEmpty())
                     <a class="iai-work-secondary" href="#mydata-expense">Προσχέδιο myDATA</a>
                 @endif
                 @if($softone)
@@ -129,9 +138,9 @@
                             @foreach($invoice->lineItems as $item)
                                 <tr role="row">
                                     <th scope="row" role="rowheader">{{ $item->description }}</th>
-                                    <td role="cell"><span aria-hidden="true">Ποσότητα</span>{{ ($observedLines[$loop->index]['quantity'] ?? true) ? $formatQuantity($item->quantity) : '—' }}</td>
-                                    <td role="cell"><span aria-hidden="true">Τιμή μονάδας</span>{{ ($observedLines[$loop->index]['unit_price'] ?? true) ? $formatAmount($item->unit_price) : '—' }}</td>
-                                    <td role="cell"><span aria-hidden="true">ΦΠΑ</span>{{ $item->vat_rate === null ? '—' : $formatQuantity($item->vat_rate).'%' }}</td>
+                                    <td role="cell"><span aria-hidden="true">Ποσότητα</span>{{ !$sandboxReceipt && ($observedLines[$loop->index]['quantity'] ?? true) ? $formatQuantity($item->quantity) : '—' }}</td>
+                                    <td role="cell"><span aria-hidden="true">Τιμή μονάδας</span>{{ !$sandboxReceipt && ($observedLines[$loop->index]['unit_price'] ?? true) ? $formatAmount($item->unit_price) : '—' }}</td>
+                                    <td role="cell"><span aria-hidden="true">ΦΠΑ</span>{{ $sandboxReceipt && $item->mydata_line_vat !== null ? $formatAmount($item->mydata_line_vat) : ($item->vat_rate === null ? '—' : $formatQuantity($item->vat_rate).'%') }}</td>
                                     <td role="cell"><span aria-hidden="true">Σύνολο</span><strong>{{ $formatAmount($item->line_total) }}</strong></td>
                                 </tr>
                             @endforeach

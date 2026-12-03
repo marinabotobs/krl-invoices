@@ -276,6 +276,7 @@ class StripeConnectController extends Controller
             'plans.*.stripe_price_id' => 'nullable|string|starts_with:price_',
             'plans.*.price' => 'required|numeric|min:0',
             'plans.*.invoice_limit' => 'required|integer|min:1',
+            'plans.*.accounting_client_limit' => 'sometimes|nullable|integer|min:0|max:100000',
             'plans.*.is_active' => 'boolean',
         ]);
 
@@ -285,6 +286,7 @@ class StripeConnectController extends Controller
                 'price' => $planData['price'],
                 'invoice_limit' => $planData['invoice_limit'],
                 'is_active' => $planData['is_active'] ?? false,
+                ...(array_key_exists('accounting_client_limit', $planData) ? ['accounting_client_limit' => $planData['accounting_client_limit']] : []),
             ]);
         }
 

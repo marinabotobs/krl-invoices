@@ -44,6 +44,14 @@ final class InvoiceListStatus
 
     public static function forInvoice(Invoice $invoice, ?SoftoneTransmission $transmission): array
     {
+        if ($invoice->mydata_sandbox_cancelled_at) {
+            return ['state' => 'cancelled', 'erp' => null, 'amount' => null, 'amountLabel' => null];
+        }
+
+        if (in_array($invoice->mydata_sandbox_type, ['5.1', '5.2'], true)) {
+            return ['state' => 'credit', 'erp' => null, 'amount' => money_el($invoice->grand_total, $invoice->currency), 'amountLabel' => 'Πιστωτικό'];
+        }
+
         $scan = LocalInvoiceScanner::metadata($invoice->raw_response);
         $order = $scan['order_confirmation'] ?? LocalOrderConfirmation::read($scan['text'] ?? '');
         if ($order !== null) {
