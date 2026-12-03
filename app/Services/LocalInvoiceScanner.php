@@ -44,13 +44,20 @@ class LocalInvoiceScanner
             if ($text === '' && $qr === []) {
                 throw new InvoiceExtractionException('Δεν βρέθηκε αναγνώσιμο κείμενο ή QR.');
             }
+            $orderConfirmation = LocalOrderConfirmation::read($text);
             $data = self::parse($text);
-            $ai = ! $data['complete'] ? app(LocalInvoiceAi::class)->read($text) : null;
+            $ai = ! $data['complete'] && $orderConfirmation === null ? app(LocalInvoiceAi::class)->read($text) : null;
             if ($ai !== null) {
                 $data = $ai;
             }
+            if ($orderConfirmation !== null) {
+                $data['complete'] = false;
+                $data['totals'] = ['subtotal' => null, 'vat_total' => null, 'grand_total' => null];
+                $data['line_items'] = [];
+            }
             $data['raw_response'] = self::PREFIX.Crypt::encryptString(json_encode([
                 'source' => $embedded !== '' ? 'pdf_text' : 'ocr',
+                'order_confirmation' => $orderConfirmation,
                 'ai' => $ai !== null,
                 'amounts_agree' => $data['amounts_agree'] ?? null,
                 'unconfirmed' => $data['unconfirmed'] ?? null,

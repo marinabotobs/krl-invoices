@@ -13,6 +13,7 @@ use App\Services\ClaudeInvoiceExtractor;
 use App\Services\DemoInvoiceSample;
 use App\Services\LocalInvoiceDetails;
 use App\Services\LocalInvoiceScanner;
+use App\Services\LocalOrderConfirmation;
 use App\Services\SoftoneGateway;
 use Exception;
 use Illuminate\Http\Request;
@@ -305,8 +306,9 @@ class InvoiceController extends Controller
 
         $localScan = $built ? LocalInvoiceScanner::metadata($invoice->raw_response) : null;
 
-        $detailRows = $localScan ? app(LocalInvoiceDetails::class)->forInvoice($invoice, $localScan) : [];
-        $view = view($built ? 'workspace.review' : 'invoices.show', compact('invoice', 'softone', 'localScan', 'detailRows'));
+        $orderConfirmation = $localScan['order_confirmation'] ?? LocalOrderConfirmation::read($localScan['text'] ?? '');
+        $detailRows = $localScan && $orderConfirmation === null ? app(LocalInvoiceDetails::class)->forInvoice($invoice, $localScan) : [];
+        $view = view($built ? 'workspace.review' : 'invoices.show', compact('invoice', 'softone', 'localScan', 'detailRows', 'orderConfirmation'));
 
         return $localScan ? response($view)->header('Cache-Control', 'private, no-store') : $view;
     }

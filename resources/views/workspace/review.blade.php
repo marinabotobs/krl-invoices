@@ -24,8 +24,8 @@
         </a>
         <header class="iai-review-heading">
             <div class="iai-review-heading-copy">
-                <h1 id="invoice-review-title">Έλεγχος τιμολογίου</h1>
-                <p class="iai-review-id">{{ $invoice->invoice_number ?: 'Χωρίς αριθμό' }} · {{ $invoice->invoice_date?->format('d/m/Y') ?: 'Χωρίς ημερομηνία' }}</p>
+                <h1 id="invoice-review-title">{{ $orderConfirmation !== null ? 'Επιβεβαίωση παραγγελίας' : 'Έλεγχος τιμολογίου' }}</h1>
+                @if($orderConfirmation === null)<p class="iai-review-id">{{ $invoice->invoice_number ?: 'Χωρίς αριθμό' }} · {{ $invoice->invoice_date?->format('d/m/Y') ?: 'Χωρίς ημερομηνία' }}</p>@endif
             </div>
             <nav class="iai-review-actions" aria-label="Ενέργειες ελέγχου">
                 @if(!empty($detailRows))
@@ -40,6 +40,12 @@
             </nav>
         </header>
 
+        @if($orderConfirmation !== null)
+            <div class="iai-review-status iai-review-status--attention">
+                @include('partials.obs-icon', ['name' => 'info'])
+                <div><strong>Δεν είναι φορολογικό τιμολόγιο</strong><p>Το ίδιο το PDF αναφέρει ότι το τιμολόγιο εκδίδεται χωριστά από τον πωλητή. Τα ποσά εδώ είναι ενημερωτικά και δεν αποστέλλονται στο SoftOne.</p></div>
+            </div>
+        @else
         <div class="iai-review-status {{ $requiresAttention ? 'iai-review-status--attention' : '' }}" @if($requiresAttention) role="status" @endif>
             @include('partials.obs-icon', ['name' => $requiresAttention ? 'info' : 'review'])
             <div>
@@ -59,7 +65,20 @@
             </div>
         </div>
 
+        @endif
         <div class="iai-review-columns">
+            @if($orderConfirmation !== null)
+                <section class="iai-review-panel" aria-labelledby="review-order-amounts">
+                    <header class="iai-review-panel-head"><div><h2 id="review-order-amounts">Ποσά παραγγελίας</h2><p>Όπως αναγράφονται στο PDF.</p></div></header>
+                    <dl class="iai-review-totals" aria-label="Ποσά παραγγελίας">
+                        @foreach(['gross' => 'Σύνολο ειδών με ΦΠΑ', 'discount' => 'Έκπτωση', 'paid' => 'Πληρωμή με κάρτα'] as $key => $label)
+                            <div @class(['iai-review-total-due' => $key === 'paid' && $orderConfirmation['reconciled']])>
+                                <dt>{{ $label }}</dt><dd>{{ $orderConfirmation[$key] !== null ? money_el($orderConfirmation[$key] / 100) : 'Δεν αναγνωρίστηκε' }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                </section>
+            @else
             <section class="iai-review-panel iai-review-extracted" aria-labelledby="review-data">
                 <header class="iai-review-panel-head">
                     <div>
@@ -129,6 +148,7 @@
                 </dl>
             </section>
 
+            @endif
             <section class="iai-review-panel iai-review-original" id="review-original" aria-labelledby="review-original-title" tabindex="-1">
                 <header class="iai-review-panel-head">
                     <div>
