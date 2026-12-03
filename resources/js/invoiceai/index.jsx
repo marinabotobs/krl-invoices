@@ -1,3 +1,4 @@
+import { mountAccountingOffice } from './accounting.jsx';
 import './review.jsx';
 import UploadPicker from './upload.jsx';
 import { mountBilling, mountBillingDetails, mountWorkspaceNav } from './workspace-shell.jsx';
@@ -239,3 +240,5 @@ for (const node of document.querySelectorAll('[data-invoiceai-softone]')) {
 mountWorkspaceNav();
 mountBilling();
 mountBillingDetails();
+
+mountAccountingOffice();

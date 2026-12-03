@@ -8,15 +8,22 @@ use Illuminate\Validation\Rule;
 
 class AccountingClientController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $company = $this->company();
 
+        $query = is_string($request->query('q')) ? mb_substr(trim($request->query('q')), 0, 100) : '';
+        $clients = $company->accountingClients()->withCount('invoices')
+            ->when($query !== '', fn ($builder) => $builder->where(
+                fn ($filter) => $filter->whereLike('name', '%'.$query.'%')->orWhereLike('vat_number', '%'.$query.'%')
+            ))->orderBy('name')->orderBy('id')->paginate(24)->withQueryString();
+
         return view('workspace.accounting-clients', [
-            'clients' => $company->accountingClients()->withCount('invoices')->orderBy('name')->paginate(24),
+            'clients' => $clients,
             'clientCount' => $company->accountingClients()->count(),
             'companyName' => $company->name,
             'canAdd' => auth()->user()->isAdmin(),
+            'query' => $query,
         ]);
     }
 

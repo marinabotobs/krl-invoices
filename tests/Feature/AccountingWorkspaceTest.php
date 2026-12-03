@@ -50,4 +50,18 @@ class AccountingWorkspaceTest extends TestCase
             ->assertSee('Fixture ISSUER 1')->assertDontSee('Fixture ISSUER 2');
         $this->post('/accounting/clients', ['name' => 'New client'])->assertForbidden();
     }
+    public function test_owner_can_add_a_client_and_find_it_across_the_directory(): void
+    {
+        $company = $this->office('Search Office');
+        $owner = User::factory()->create(['company_id' => $company->id, 'role' => 'owner']);
+        foreach (range(1, 25) as $index) {
+            $company->accountingClients()->create(['name' => sprintf('Fixtures %02d', $index)]);
+        }
+
+        $this->actingAs($owner)->post('/accounting/clients', ['name' => 'Zed Synthetic', 'vat_number' => '000000099'])
+            ->assertRedirect(route('accounting.clients.index'));
+        $this->get('/accounting/clients')->assertOk()->assertDontSee('Zed Synthetic');
+        $this->get('/accounting/clients?q=000000099')->assertOk()->assertSee('Zed Synthetic')->assertDontSee('Fixtures 01');
+        $this->get('/accounting/clients?q=Zed')->assertOk()->assertSee('Zed Synthetic');
+    }
 }

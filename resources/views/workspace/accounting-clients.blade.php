@@ -1,52 +1,57 @@
 @extends('workspace.layout')
 @section('title', 'Πελάτες λογιστικού γραφείου')
 @section('workspace')
-    <header class="iai-work-head">
-        <div><span class="iai-eyecap">Λογιστικό γραφείο · {{ $companyName }}</span>
-            <h1>Πελάτες γραφείου</h1>
-            <p>Διάλεξε πελάτη πριν ανεβάσεις παραστατικά. Κάθε πελάτης έχει τη δική του λίστα.</p></div>
-        <a class="iai-work-secondary" href="{{ route('invoices.index') }}">Όλα τα τιμολόγια</a>
-    </header>
-    <div class="iai-upload-layout iai-accounting">
+    @php
+        $data = [
+            'rows' => $clients->map(fn ($client) => [
+                'id' => $client->id, 'name' => $client->name, 'vat' => $client->vat_number, 'count' => $client->invoices_count,
+                'upload' => route('invoices.create', ['client' => $client->id]), 'documents' => route('invoices.index', ['client' => $client->id]),
+            ])->all(),
+            'total' => $clientCount, 'matched' => $clients->total(), 'page' => $clients->currentPage(),
+            'lastPage' => $clients->lastPage(), 'previous' => $clients->previousPageUrl(), 'next' => $clients->nextPageUrl(),
+            'name' => $companyName, 'query' => $query,
+            'index' => route('accounting.clients.index'), 'create' => route('accounting.clients.store'),
+            'documents' => route('invoices.index'), 'token' => csrf_token(), 'canAdd' => $canAdd,
+            'old' => ['name' => is_string(old('name')) ? old('name') : '', 'vat' => is_string(old('vat_number')) ? old('vat_number') : ''],
+            'errors' => ['name' => $errors->first('name'), 'vat' => $errors->first('vat_number')],
+        ];
+    @endphp
+    <div data-invoiceai-office>
+        <script type="application/json">{!! json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) !!}</script>
+        <header class="iai-work-head">
+            <div><h1>Πελάτες γραφείου</h1><p>{{ $companyName }}</p></div>
+            <a class="iai-work-secondary" href="{{ route('invoices.index') }}">Όλα τα παραστατικά</a>
+        </header>
         <section class="iai-work-panel">
-            <div class="iai-list-head"><div><h2>Πελατολόγιο</h2><p>{{ $clientCount }} {{ $clientCount === 1 ? 'πελάτης' : 'πελάτες' }}</p></div></div>
-            @if($clients->isEmpty())
-                <div class="iai-work-empty"><strong>Δεν έχεις προσθέσει πελάτες ακόμη</strong><p>Πρόσθεσε τον πρώτο για να ξεκινήσεις την ανάλυση των παραστατικών του.</p></div>
-            @endif
-            @foreach($clients as $client)
-                <article class="iai-accounting-row">
-                    <div><strong>{{ $client->name }}</strong>
-                    <div>{{ $client->invoices_count }} {{ $client->invoices_count === 1 ? 'παραστατικό' : 'παραστατικά' }}@if($client->vat_number) · ΑΦΜ {{ $client->vat_number }}@endif</div></div>
-                    <div class="iai-accounting-actions">
-                        <a class="iai-work-primary" href="{{ route('invoices.create', ['client' => $client->id]) }}" aria-label="Ανέβασμα για {{ $client->name }}">Ανέβασμα</a>
-                        <a class="iai-work-secondary" href="{{ route('invoices.index', ['client' => $client->id]) }}" aria-label="Παραστατικά: {{ $client->name }}">Παραστατικά</a>
-                    </div>
-                </article>
-            @endforeach
+            <h2>Πελατολόγιο</h2>
+            <form method="get" action="{{ route('accounting.clients.index') }}">
+                <label>Επωνυμία ή ΑΦΜ <input name="q" value="{{ $query }}" maxlength="100"></label>
+                <button type="submit">Αναζήτηση</button>
+                @if($query)<a href="{{ route('accounting.clients.index') }}">Καθαρισμός</a>@endif
+            </form>
+            @forelse($clients as $client)
+                <p><strong>{{ $client->name }}</strong>
+                    <a href="{{ route('invoices.create', ['client' => $client->id]) }}" aria-label="Ανέβασμα για {{ $client->name }}">Ανέβασμα</a>
+                    · <a href="{{ route('invoices.index', ['client' => $client->id]) }}">Παραστατικά</a></p>
+            @empty
+                <p>{{ $query ? 'Δεν βρέθηκαν πελάτες.' : 'Δεν έχουν προστεθεί πελάτες.' }}</p>
+            @endforelse
             @if($clients->hasPages())
-                <nav class="iai-pagination" aria-label="Σελίδες πελατολογίου">
-                    <span>@if($clients->previousPageUrl())<a href="{{ $clients->previousPageUrl() }}">Προηγούμενη</a>@endif</span>
-                    <span>{{ $clients->currentPage() }} / {{ $clients->lastPage() }}</span>
-                    <span>@if($clients->nextPageUrl())<a href="{{ $clients->nextPageUrl() }}">Επόμενη</a>@endif</span>
+                <nav aria-label="Σελίδες πελατολογίου">
+                    @if($clients->previousPageUrl())<a href="{{ $clients->previousPageUrl() }}">Προηγούμενη</a>@endif
+                    @if($clients->nextPageUrl())<a href="{{ $clients->nextPageUrl() }}">Επόμενη</a>@endif
                 </nav>
             @endif
-        </section>
-        @if($canAdd)
-            <section class="iai-work-panel iai-upload-help">
-                <h2>Νέος πελάτης</h2>
+            @if($canAdd)
                 <form action="{{ route('accounting.clients.store') }}" method="POST" class="iai-accounting-form">
                     @csrf
-                    <label>Επωνυμία
-                        <input name="name" value="{{ old('name') }}" maxlength="180" required autocomplete="off">
-                    </label>
+                    <label>Επωνυμία <input name="name" value="{{ old('name') }}" maxlength="180" required></label>
                     @error('name')<p role="alert">{{ $message }}</p>@enderror
-                    <label>ΑΦΜ (προαιρετικό)
-                        <input name="vat_number" value="{{ old('vat_number') }}" inputmode="numeric" pattern="[0-9]{9}" maxlength="9" autocomplete="off">
-                    </label>
+                    <label>ΑΦΜ (προαιρετικό) <input name="vat_number" value="{{ old('vat_number') }}" inputmode="numeric" pattern="[0-9]{9}" maxlength="9"></label>
                     @error('vat_number')<p role="alert">{{ $message }}</p>@enderror
                     <button class="iai-work-primary" type="submit">Προσθήκη πελάτη</button>
                 </form>
-            </section>
-        @endif
+            @endif
+        </section>
     </div>
 @stop
