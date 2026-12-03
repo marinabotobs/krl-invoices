@@ -62,6 +62,9 @@
             </dl>
         </section>
     </div>
+    @if($softone)
+        @include('workspace.softone-panel')
+    @endif
     <details class="iai-delete">
         <summary>Διαγραφή τιμολογίου</summary>
         <p>Η διαγραφή του τιμολογίου και του αρχείου του δεν αναιρείται.</p>

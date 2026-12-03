@@ -10,6 +10,7 @@ use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\InvoiceWorkspaceController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SoftoneController;
 use App\Http\Controllers\Webhooks\StripeWebhookController;
 use App\Http\Controllers\WhatsAppSettingsController;
 use Illuminate\Support\Facades\Route;
@@ -51,6 +52,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
     Route::get('/invoices/{invoice}/file', [InvoiceController::class, 'file'])->name('invoices.file');
     Route::delete('/invoices/{invoice}', [InvoiceController::class, 'destroy'])->name('invoices.destroy');
+
+    Route::get('/company/softone', [SoftoneController::class, 'index'])->name('company.softone');
+    Route::put('/company/softone', [SoftoneController::class, 'update'])->name('company.softone.update');
+    Route::post('/company/softone/test', [SoftoneController::class, 'test'])->middleware('throttle:5,1')->name('company.softone.test');
+    Route::post('/invoices/{invoice}/softone', [SoftoneController::class, 'send'])->middleware('throttle:8,1')->name('invoices.softone.send');
 
     // API Token routes
     Route::get('/api-tokens', [ApiTokenController::class, 'index'])->name('api.tokens.index');

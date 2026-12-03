@@ -20,8 +20,19 @@ class InvoiceController extends Controller
 {
     public function index(Request $request)
     {
-        $invoices = Invoice::orderBy('created_at', 'desc')->paginate(15);
-        return view('invoices.index', compact('invoices'));
+        $query = Invoice::orderByDesc('id');
+        if (! is_file(public_path('build/manifest.json')) && ! is_file(public_path('hot'))) {
+            return view('invoices.index', ['invoices' => $query->paginate(15)]);
+        }
+
+        $search = is_string($request->query('q')) ? mb_substr(trim($request->query('q')), 0, 100) : '';
+        if ($search !== '') {
+            $query->where(fn ($builder) => $builder->whereLike('invoice_number', '%'.$search.'%')
+                ->orWhereLike('issuer_name', '%'.$search.'%'));
+        }
+        $invoices = $query->paginate(15)->withQueryString();
+
+        return view('workspace.invoices', compact('invoices', 'search'));
     }
 
     public function create()
@@ -239,7 +250,9 @@ class InvoiceController extends Controller
         $invoice->load(['lineItems', 'discounts', 'otherCharges']);
         $built = is_file(public_path('build/manifest.json')) || is_file(public_path('hot'));
 
-        return view($built ? 'workspace.review' : 'invoices.show', compact('invoice'));
+        $softone = $built ? app(SoftoneController::class)->state($request, $invoice) : null;
+
+        return view($built ? 'workspace.review' : 'invoices.show', compact('invoice', 'softone'));
     }
 
     public function destroy(Request $request, Invoice $invoice)

@@ -25,3 +25,15 @@ python3 scripts/export-demo.py /tmp/InvoiceAI-Offline-Demo.html
 - Sources: Soft1 Web Services https://www.softone.gr/ws/ ; AADE myDATA ERP spec https://www.aade.gr/sites/default/files/2026-03/myDATA%20API%20Documentation%20v2.0.1_official_erp.pdf .
 
 No push to main or deploy. Confirm actual Forge release baseline before promotion, as the existing project notes flag drift.
+
+## Authenticated purchase workflow
+
+The workspace also includes a searchable invoice list and a SoftOne settings screen. Run the new migration on the isolated preview. Owners/admins enable the connection per company and run a login-only check. At invoice review they enter the supplier TRDR and each item/service MTRL, confirm that they reviewed the document, then request the transfer.
+
+For a real Soft1 sandbox:
+- Set INVOICEAI_SOFTONE_ENDPOINT to the exact approved HTTPS oncloud.gr endpoint. No user-supplied URLs, redirects or retrying writes.
+- Set Web Account credentials in the protected UI, plus ERP company/branch/module/ref, designated purchase series, EUR ID and warehouse for items. Confirm with the ERP administrator that the series creates the intended purchase record and has no undesired downstream automation.
+- If real writes are enabled for the authorized sandbox, the server verifies the supplier VAT using getData, verifies totals through calculate, then performs one PURDOC insert. No edits to existing ERP records, myDATA submission, or catalog writes.
+- Scope: ordinary positive EUR purchase invoices with explicit VAT rates and without discounts/charges. Sales, credit notes and non-EUR invoices are not supported. Client mappings and exact ERP permissions/response format still need validation on that client's sandbox.
+- The local outbox refuses duplicate company/supplier/number/date sends even across repeated uploads. After an ambiguous response, reconcile in SoftOne by supplier, date and source number in remarks; the UI blocks resending. No automatic retries. To resolve a confirmed failed insert, use an audited administrative reconciliation before releasing the record.
+- Local demo only: INVOICEAI_SOFTONE_DEMO_COMPANY_ID enables a labelled simulation for the specified synthetic company. The simulator makes no network requests to ERP and returns a fake receipt only.

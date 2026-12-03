@@ -219,3 +219,46 @@ for (const node of document.querySelectorAll('[data-invoiceai-workspace]')) {
     createRoot(node).render(<Workspace data={data}/>);
 }
 for (const node of document.querySelectorAll('[data-invoiceai-upload]')) createRoot(node).render(<UploadPicker/>);
+
+function SoftoneSend({ data }) {
+    const [ready,setReady] = useState(false);
+    const [busy,setBusy] = useState(false);
+    const [confirmed,setConfirmed] = useState(false);
+    const box = useRef(null);
+    const assess = () => setReady(Boolean(box.current?.form?.checkValidity()));
+    useEffect(() => {
+        const form=box.current.form;
+        const submitting=()=>setBusy(true);
+        const shown=()=>{setBusy(false);assess();};
+        form.addEventListener('submit',submitting);
+        window.addEventListener('pageshow',shown);
+        assess();
+        return ()=>{form.removeEventListener('submit',submitting);window.removeEventListener('pageshow',shown);};
+    },[]);
+    const idField = (name, value, label) => <label>{label}<input type="number" name={name} defaultValue={typeof value==='number'||typeof value==='string'?value:''} min="1" max="2147483647" step="1" inputMode="numeric" required onInput={assess}/></label>;
+    return <div onChange={assess}>
+        <p>Αντιστοίχισε τον προμηθευτή και τις γραμμές με τους κωδικούς SoftOne. Πριν την πραγματική αποστολή ελέγχονται το ΑΦΜ και τα σύνολα.</p>
+        {idField('supplier_id',data.previous?.supplier || (data.demo?4201:''),'Προμηθευτής SoftOne (ID)')}
+        <fieldset><legend>Αντιστοίχιση γραμμών</legend>
+            {data.lines.map((line,i)=><div className="iai-erp-line" key={line.id}>
+                <span>{i+1}. {line.description}</span>
+                <label>Τύπος
+                    <select name={'lines['+line.id+'][type]'} defaultValue={data.previous?.lines?.[line.id]?.type || 'service'} required>
+                        <option value="service">Υπηρεσία</option>
+                        {data.warehouse&&<option value="item">Είδος</option>}
+                    </select>
+                </label>
+                {idField('lines['+line.id+'][id]',data.previous?.lines?.[line.id]?.id || (data.demo?8401+i:''),'Κωδικός είδους / υπηρεσίας (ID)')}
+            </div>)}
+        </fieldset>
+        <div className="iai-erp-check"><label><input ref={box} type="checkbox" name="confirmed" value="1" required checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> Έλεγξα τον προμηθευτή, τις γραμμές και τα σύνολα.</label></div>
+        <button type="submit" className="iai-work-primary" disabled={!ready||!confirmed||busy}>
+            <ArrowRight size={16}/> {busy?'Γίνεται έλεγχος και αποστολή…':'Αποστολή στο SoftOne'}
+        </button>
+        {busy&&<p role="status">Περίμενε την επιβεβαίωση. Μην υποβάλεις ξανά.</p>}
+    </div>;
+}
+for (const node of document.querySelectorAll('[data-invoiceai-softone]')) {
+    const data=JSON.parse(node.querySelector('script[type="application/json"]').textContent);
+    createRoot(node).render(<SoftoneSend data={data}/>);
+}
