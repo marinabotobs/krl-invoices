@@ -22,7 +22,9 @@
             $expenseDraft = [
                 'number' => $invoice->invoice_number,
                 'currency' => $invoice->currency,
-                'lines' => $invoice->lineItems->values()->map(fn ($line, $index) => [
+                'aiUrl' => \App\Services\MydataExpenseAiDraft::available($invoice, (int) auth()->user()->company_id)
+                    ? route('invoices.mydata.ai-draft', $invoice) : null,
+                'lines' => $invoice->lineItems->sortBy('id')->values()->map(fn ($line, $index) => [
                     'position' => $index + 1,
                     'description' => $line->description,
                     'amount' => $line->line_total,

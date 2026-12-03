@@ -23,6 +23,13 @@ const categories = [
 ];
 const validCategory = value => categories.some(([code]) => code === value);
 const empty = {category:'', type:'', notes:''};
+const hints = {
+    service: 'Πιθανή λήψη υπηρεσίας. Ο λογιστής επιβεβαιώνει την κατηγορία.',
+    goods: 'Πιθανά αγαθά. Ο χαρακτηρισμός εξαρτάται από τη χρήση τους.',
+    material: 'Πιθανό υλικό. Επιβεβαίωσε πώς χρησιμοποιείται.',
+    possible_asset: 'Πιθανός εξοπλισμός. Ο λογιστής κρίνει αν είναι πάγιο.',
+    review: 'Δεν προτάθηκε κατηγορία. Χρειάζεται έλεγχος.',
+};
 const textCell = value => {
     const raw = String(value ?? '');
     // Treat formula prefixes after Unicode controls/format/separators, and leading ASCII controls, as text.
@@ -39,6 +46,31 @@ function ExpenseDraft({data}) {
     const [expanded, setExpanded] = useState(false);
     const [state, setState] = useState({});
     const [message, setMessage] = useState('');
+    const [aiRunning, setAiRunning] = useState(false);
+    const [aiMessage, setAiMessage] = useState('');
+    const [suggestions, setSuggestions] = useState({});
+
+    async function suggest() {
+        if (!data.aiUrl || aiRunning) return;
+        setAiRunning(true);
+        setAiMessage('Το AI εξετάζει τις περιγραφές των γραμμών…');
+        setSuggestions({});
+        try {
+            const response = await fetch(data.aiUrl, {
+                method:'POST', credentials:'same-origin', cache:'no-store',
+                headers:{'Accept':'application/json','X-CSRF-TOKEN':document.querySelector('meta[name=csrf-token]').content},
+            });
+            if (!response.ok) throw new Error('unavailable');
+            const result = await response.json();
+            if (result.status !== 'suggested' || !Array.isArray(result.lines)) throw new Error('unavailable');
+            setSuggestions(Object.fromEntries(result.lines.map(row => [row.position, row])));
+            setAiMessage('Οι ενδείξεις είναι έτοιμες. Καμία επιλογή δεν άλλαξε.');
+        } catch {
+            setAiMessage('Δεν ήταν διαθέσιμη η πρόταση AI. Μπορείς να συνεχίσεις χειροκίνητα.');
+        } finally {
+            setAiRunning(false);
+        }
+    }
 
     function update(line, key, value) {
         setMessage('');
@@ -88,16 +120,28 @@ function ExpenseDraft({data}) {
             {expanded ? 'Απόκρυψη προσχεδίου' : 'Προετοιμασία ως έξοδο λήπτη'}</button>
         <div id="mydata-expense-editor" hidden={!expanded}>
             <p className="iai-mydata-advice">Συμπλήρωσε μόνο όσα γνωρίζεις. Οι επιλογές δεν ελέγχονται για συμβατότητα και δεν αποθηκεύονται όταν φύγεις από τη σελίδα. Ο λογιστής επιβεβαιώνει τους κωδικούς και τα ποσά.</p>
+            {data.aiUrl && <div>
+                <button type="button" className="iai-work-secondary" onClick={suggest} disabled={aiRunning}>
+                    {aiRunning ? 'Γίνεται ανάλυση…' : 'Προτάσεις AI ανά γραμμή'}
+                </button>
+                <p className="iai-mydata-message" role="status">{aiMessage}</p>
+            </div>}
             <ol className="iai-mydata-rows">
                 {data.lines.map(line => {
                     const chosen = state[line.position] ?? empty;
                     const id = 'mydata-line-' + line.position;
+                    const suggestion = suggestions[line.position];
                     return <li key={line.position}>
                         <fieldset className="iai-mydata-row" aria-labelledby={id}>
                             <div className="iai-mydata-row-head">
                                 <div><h3 id={id}>Γραμμή {line.position}</h3><span>{line.description || 'Χωρίς περιγραφή'}</span></div>
                                 <span className="iai-mydata-amount"><small>Αξία από την ανάγνωση</small>{line.displayAmount}</span>
                             </div>
+                            {suggestion && Object.hasOwn(hints, suggestion.kind) && <div className="iai-mydata-advice">
+                                <p><strong>Ένδειξη AI:</strong> {hints[suggestion.kind]}</p>
+                                {suggestion.category === 'category2_3' && !chosen.category && <button type="button" className="iai-work-secondary"
+                                    onClick={() => update(line.position, 'category', 'category2_3')}>Βάλε στο προσχέδιο: Λήψη υπηρεσιών</button>}
+                            </div>}
                             <div className="iai-mydata-inputs">
                                 <label>Κατηγορία εξόδου
                                     <select value={chosen.category} onChange={event => update(line.position, 'category', event.target.value)}>

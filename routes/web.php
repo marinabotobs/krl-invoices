@@ -60,6 +60,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/invoices', [InvoiceController::class, 'store'])->name('invoices.store');
     Route::get('/invoices/export.csv', [InvoiceCsvExportController::class, '__invoke'])->middleware('throttle:10,1')->name('invoices.export');
     Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
+    Route::post('/invoices/{invoice}/mydata/ai-draft', \App\Http\Controllers\MydataExpenseAiController::class)
+        ->middleware('throttle:4,1')->name('invoices.mydata.ai-draft');
     Route::get('/invoices/{invoice}/file', [InvoiceController::class, 'file'])->name('invoices.file');
     Route::delete('/invoices/{invoice}', [InvoiceController::class, 'destroy'])->name('invoices.destroy');
 
