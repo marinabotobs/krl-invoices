@@ -1,0 +1,30 @@
+.iai-intake-head{display:grid;justify-items:start;gap:6px;margin:0 0 20px}
+.iai-intake-head .iai-work-link{margin:0 0 8px}
+.iai-intake-head h1{font-size:clamp(2rem,4vw,2.9rem);line-height:1.04;letter-spacing:-.04em;margin:0;color:var(--workspace-navy)}
+.iai-intake-head p,.iai-intake-form>p{margin:0;color:var(--iai-muted)}
+.iai-intake-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;list-style:none;padding:0;margin:0 0 17px;border-radius:12px;overflow:hidden;background:var(--iai-line);border:1px solid var(--iai-line)}
+.iai-intake-steps li{min-width:0;background:#fff;display:flex;align-items:center;gap:8px;padding:12px;color:#425a72;font-size:.88rem;font-weight:650;line-height:1.2}
+.iai-intake-steps b{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#e8eef5;color:#26435e;font-size:12px}
+.iai-intake-steps [aria-current=step]{background:#e7f4f3;color:#075b54}
+.iai-intake-steps [aria-current=step] b{background:#0b6f66;color:#fff}
+.iai-intake-grid{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+.iai-intake-form,.iai-intake-help{padding:clamp(14px,2.4vw,26px);min-width:0}
+.iai-intake-form h2,.iai-intake-help h2{color:var(--workspace-navy);font-size:1.25rem;font-weight:760;margin:0 0 4px;line-height:1.25}
+.iai-intake-form>p{margin-bottom:15px}
+.iai-upload-picker .iai-upload-zone{background:#f4fafc;color:#104569;border-color:#7897ad;min-height:162px}
+.iai-upload-picker .iai-upload-zone:hover,.iai-upload-picker .iai-upload-zone.is-drag{background:#e5f4f7;border-color:#0b6f66}
+.iai-upload-picker .iai-upload-zone span{background:#dceef4;color:#0b6586}
+.iai-upload-picker .iai-filelist{margin:12px 0}
+.iai-upload-picker .iai-filelist li span{overflow-wrap:anywhere;min-width:0}
+.iai-upload-picker .iai-filelist li button{min-width:36px;min-height:36px}
+.iai-upload-action{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:15px}
+.iai-upload-action .iai-work-primary{margin:0;min-height:44px}
+.iai-upload-action>span,.iai-upload-busy{font-size:.875rem;color:var(--iai-muted)}
+.iai-upload-busy{margin:8px 0 0}
+.iai-intake-help dl{margin:12px 0;display:grid;gap:10px}
+.iai-intake-help dt{font-weight:750;color:#123b53}
+.iai-intake-help dd{font-size:.9rem;margin:0;color:var(--iai-muted)}
+.iai-intake-help .iai-intake-privacy{background:#eff7f7;border-radius:8px;padding:10px 12px;color:#214750}
+.iai-intake-sample{margin-top:12px}
+@media(max-width:850px){.iai-intake-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.iai-intake-steps li{display:grid;gap:5px;padding:9px 5px;text-align:center;justify-items:center;font-size:.78rem}.iai-upload-action{align-items:flex-start;flex-direction:column}.iai-upload-action .iai-work-primary{width:100%;justify-content:center}}

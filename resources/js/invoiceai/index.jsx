@@ -1,7 +1,8 @@
+import UploadPicker from './upload.jsx';
 import { mountBilling, mountBillingDetails, mountWorkspaceNav } from './workspace-shell.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowDownToLine, ArrowRight, Braces, ChevronRight, Clipboard, FileText, LayoutGrid, List, Plus, QrCode, Search, Sparkles, Upload, X } from 'lucide-react';
+import { ArrowDownToLine, ArrowRight, Braces, ChevronRight, Clipboard, FileText, LayoutGrid, List, Plus, QrCode, Search, Sparkles } from 'lucide-react';
 import '../../../public/css/invoiceai-v2.css';
 
 import jsQR from 'jsqr';
@@ -185,41 +186,11 @@ function Workspace({data}) {
         </section>
     </>;
 }
-function UploadPicker() {
-    const input=useRef(null), [files,setFiles]=useState([]), [error,setError]=useState(''), [busy,setBusy]=useState(false), [drag,setDrag]=useState(false);
-    useEffect(()=>{
-        const form=input.current.form;
-        const submitted=()=>setBusy(true);
-        const shown=()=>setBusy(false);
-        form.addEventListener('submit',submitted); window.addEventListener('pageshow',shown);
-        return ()=>{form.removeEventListener('submit',submitted);window.removeEventListener('pageshow',shown);};
-    },[]);
-    function replace(list) {
-        const accepted=list.filter(f=>/\.(pdf|jpe?g|png)$/i.test(f.name)&&f.size<=10*1024*1024&&f.size>0);
-        const transfer=new DataTransfer();
-        accepted.forEach(f=>transfer.items.add(f)); input.current.files=transfer.files;
-        setFiles(accepted);
-        setError(accepted.length===list.length?'':'Ορισμένα αρχεία απορρίφθηκαν. Δέχεται μόνο PDF, JPG και PNG, έως 10 MB ανά αρχείο.');
-    }
-    return <>
-        <input ref={input} className="iai-sr" tabIndex={-1} aria-label="Αρχεία τιμολογίων" type="file" name="invoice_files[]" accept=".pdf,.jpg,.jpeg,.png" multiple required onChange={e=>replace(Array.from(e.target.files))}/>
-        <button type="button" className={'iai-upload-zone '+(drag?'is-drag':'')} onClick={()=>input.current.click()} disabled={busy}
-            onDragOver={e=>{e.preventDefault();if(!busy)setDrag(true);}} onDragLeave={()=>setDrag(false)}
-            onDrop={e=>{e.preventDefault();setDrag(false);if(!busy)replace(Array.from(e.dataTransfer.files));}}>
-            <span><Upload size={23}/></span><strong>Επίλεξε αρχεία ή σύρε τα εδώ</strong><small>PDF, JPG ή PNG · έως 10 MB ανά αρχείο</small>
-        </button>
-        {error&&<p className="iai-alert" role="alert">{error}</p>}
-        <ul className="iai-filelist" aria-label="Επιλεγμένα αρχεία">{files.map((file,i)=><li key={i}><FileText size={18}/><span>{file.name}</span><small>{(file.size/1024).toFixed(1)} KB</small><button type="button" aria-label={'Αφαίρεση '+file.name} disabled={busy} onClick={()=>replace(files.filter((_,index)=>index!==i))}><X size={17}/></button></li>)}</ul>
-        <button type="submit" className="iai-work-primary" disabled={files.length===0||busy}><Sparkles size={17}/>{busy?'Επεξεργασία…':'Εξαγωγή δεδομένων'}</button>
-        {busy&&<p role="status">Περιμένουμε το αποτέλεσμα. Μην κλείσεις αυτή τη σελίδα.</p>}
-    </>;
-}
-
 for (const node of document.querySelectorAll('[data-invoiceai-workspace]')) {
     const data=JSON.parse(node.querySelector('script[type="application/json"]').textContent);
     createRoot(node).render(<Workspace data={data}/>);
 }
-for (const node of document.querySelectorAll('[data-invoiceai-upload]')) createRoot(node).render(<UploadPicker/>);
+for (const node of document.querySelectorAll('[data-invoiceai-upload]')) createRoot(node).render(<UploadPicker mode={node.dataset.mode}/>);
 
 function SoftoneSend({ data }) {
     const [ready,setReady] = useState(false);
