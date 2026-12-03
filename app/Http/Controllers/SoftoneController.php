@@ -6,6 +6,7 @@ use App\Models\Invoice;
 use App\Models\SoftoneConnection;
 use App\Models\SoftoneTransmission;
 use App\Services\SoftoneGateway;
+use App\Services\LocalInvoiceScanner;
 use App\Services\SoftoneInvoice;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -131,6 +132,7 @@ class SoftoneController extends Controller
             ! $connection?->enabled => 'Ενεργοποιήστε τη σύνδεση στις ρυθμίσεις SoftOne.',
             ! $demo && ! self::endpointVerified($connection, SoftoneGateway::endpoint()) => 'Χρειάζεται επιτυχής έλεγχος σύνδεσης.',
             ! $demo && ! config('softone.writes_enabled') => 'Οι πραγματικές αποστολές δεν έχουν ενεργοποιηθεί στον διακομιστή.',
+            (LocalInvoiceScanner::metadata($invoice->raw_response)['complete'] ?? true) === false => 'Η τοπική ανάγνωση δεν επιβεβαίωσε όλα τα πεδία. Το παραστατικό χρειάζεται χειροκίνητο έλεγχο.',
             default => SoftoneInvoice::blocker($invoice, $demo),
         };
 

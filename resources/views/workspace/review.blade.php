@@ -56,12 +56,26 @@
                 @endif
             @endforeach
             <dl class="iai-totals">
-                @foreach(['Καθαρή αξία' => $invoice->subtotal, 'ΦΠΑ' => $invoice->vat_total, 'Πληρωτέο σύνολο' => $invoice->grand_total] as $label => $amount)
-                    <div><dt>{{ $label }}</dt><dd>{{ $formatAmount($amount) }}</dd></div>
+                @foreach([['Καθαρή αξία', 'subtotal', $invoice->subtotal], ['ΦΠΑ', 'vat_total', $invoice->vat_total], ['Πληρωτέο σύνολο', 'grand_total', $invoice->grand_total]] as [$label, $key, $amount])
+                    <div><dt>{{ $label }}</dt><dd>{{ ($localScan['observed_totals'][$key] ?? true) ? $formatAmount($amount) : 'Δεν αναγνωρίστηκε' }}</dd></div>
                 @endforeach
             </dl>
         </section>
     </div>
+    @if($localScan)
+        <section class="iai-work-panel iai-erp-panel" aria-labelledby="local-scan-title">
+            <h2 id="local-scan-title">Τοπική ανάγνωση · {{ $localScan['source'] === 'pdf_text' ? 'Κείμενο PDF' : 'OCR' }}</h2>
+            @unless($localScan['complete'])
+                <p class="iai-alert">Ορισμένα στοιχεία δεν αναγνωρίστηκαν. Μην χρησιμοποιήσετε τα μη επιβεβαιωμένα ποσά ή πεδία.</p>
+            @endunless
+            @forelse($localScan['qr'] as $entry)
+                <p><strong>QR {{ $loop->iteration }}</strong><br><code class="iai-qr-data">{{ $entry }}</code></p>
+            @empty
+                <p>Δεν ανιχνεύτηκε αναγνώσιμο QR.</p>
+            @endforelse
+            <details><summary>Κείμενο που διαβάστηκε από το αρχείο</summary><pre class="iai-qr-data" tabindex="0">{{ $localScan['text'] }}</pre></details>
+        </section>
+    @endif
     @if($softone)
         @include('workspace.softone-panel')
     @endif

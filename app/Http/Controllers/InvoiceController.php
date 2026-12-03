@@ -11,6 +11,7 @@ use App\Notifications\WhatsApp\InvoiceFailed;
 use App\Notifications\WhatsApp\UsageWarning;
 use App\Services\ClaudeInvoiceExtractor;
 use App\Services\DemoInvoiceSample;
+use App\Services\LocalInvoiceScanner;
 use App\Services\SoftoneGateway;
 use Exception;
 use Illuminate\Http\Request;
@@ -44,6 +45,7 @@ class InvoiceController extends Controller
         return view($built ? 'workspace.upload' : 'invoices.create', [
             'usesSyntheticSample' => SoftoneGateway::demo((int) current_company()?->id),
             'sampleAvailable' => DemoInvoiceSample::available(),
+            'localScanning' => LocalInvoiceScanner::available() && SoftoneGateway::demo((int) current_company()?->id),
         ]);
     }
 
@@ -68,7 +70,11 @@ class InvoiceController extends Controller
             $files = $request->file('invoice_files');
         }
 
-        if ($demo && collect($files)->contains(fn ($file) => ! DemoInvoiceSample::matches($file))) {
+        if ($demo && count($files) > 1) {
+            return back()->with('error', 'Για την τοπική ανάγνωση επιλέξτε ένα αρχείο τη φορά.');
+        }
+
+        if ($demo && ! LocalInvoiceScanner::available() && collect($files)->contains(fn ($file) => ! DemoInvoiceSample::matches($file))) {
             return back()->with('error', 'Η τοπική προσομοίωση δέχεται μόνο το συνθετικό δείγμα. Δεν αποθηκεύτηκε ούτε στάλθηκε το αρχείο σας.');
         }
         // Local free trial (only when there is no active paid subscription): total limit and
@@ -111,6 +117,7 @@ class InvoiceController extends Controller
         $processedCount = 0;
         $errors = [];
         $lastInvoice = null;
+        $usedLocalScanner = false;
 
         foreach ($files as $file) {
             $originalFilename = $file->getClientOriginalName();
@@ -124,7 +131,16 @@ class InvoiceController extends Controller
             $path = $file->store('invoices', Invoice::FILE_DISK);
 
             try {
-                $extractedData = $demo ? DemoInvoiceSample::fields() : $extractor->extract($path, Invoice::FILE_DISK);
+                if ($demo) {
+                    if (DemoInvoiceSample::matches($file)) {
+                        $extractedData = DemoInvoiceSample::fields();
+                    } else {
+                        $extractedData = app(LocalInvoiceScanner::class)->scan($path);
+                        $usedLocalScanner = true;
+                    }
+                } else {
+                    $extractedData = $extractor->extract($path, Invoice::FILE_DISK);
+                }
 
                 $invoice = DB::transaction(function () use ($extractedData, $path, $originalFilename, $request) {
                     $invoice = Invoice::create([
@@ -245,8 +261,10 @@ class InvoiceController extends Controller
             $message .= ' Ορισμένα αρχεία απέτυχαν: ' . implode('; ', $errors);
         }
 
-        if ($demo) {
+        if ($demo && ! $usedLocalScanner) {
             $message = 'Το συνθετικό δείγμα επεξεργάστηκε σε προσομοίωση. Δεν στάλθηκε αρχείο σε εξωτερική υπηρεσία.';
+        } elseif ($usedLocalScanner) {
+            $message .= ' Η ανάγνωση έγινε τοπικά, χωρίς εξωτερική υπηρεσία.';
         }
 
         if ($processedCount === 1 && $lastInvoice) {
@@ -283,7 +301,11 @@ class InvoiceController extends Controller
 
         $softone = $built ? app(SoftoneController::class)->state($request, $invoice) : null;
 
-        return view($built ? 'workspace.review' : 'invoices.show', compact('invoice', 'softone'));
+        $localScan = $built ? LocalInvoiceScanner::metadata($invoice->raw_response) : null;
+
+        $view = view($built ? 'workspace.review' : 'invoices.show', compact('invoice', 'softone', 'localScan'));
+
+        return $localScan ? response($view)->header('Cache-Control', 'private, no-store') : $view;
     }
 
     public function destroy(Request $request, Invoice $invoice)

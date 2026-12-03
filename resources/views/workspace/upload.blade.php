@@ -23,7 +23,11 @@
         <aside class="iai-work-panel iai-upload-help">
             <h2>Πριν ανεβάσεις αρχείο</h2>
             @if($usesSyntheticSample)
-                <p>Τοπική προσομοίωση. Δέχεται μόνο το συνθετικό δείγμα και δεν στέλνει τίποτα εκτός Mac mini.</p>
+                @if($localScanning)
+                    <p>Πραγματική ανάγνωση PDF (έως 8 σελίδες) και εικόνων στο Mac mini, ένα αρχείο τη φορά. Τα αρχεία δεν αποστέλλονται σε εξωτερική υπηρεσία. Το SoftOne παραμένει προσομοίωση.</p>
+                @else
+                    <p>Τοπική προσομοίωση. Δέχεται μόνο το συνθετικό δείγμα και δεν στέλνει τίποτα εκτός Mac mini.</p>
+                @endif
                 @if($sampleAvailable)
                     <form method="post" action="{{ route('invoices.store') }}" class="iai-erp-test">
                         @csrf

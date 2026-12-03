@@ -37,3 +37,8 @@ For a real Soft1 sandbox:
 - Scope: ordinary positive EUR purchase invoices with explicit VAT rates and without discounts/charges. Sales, credit notes and non-EUR invoices are not supported. Client mappings and exact ERP permissions/response format still need validation on that client's sandbox.
 - The local outbox refuses duplicate company/supplier/number/date sends even across repeated uploads. After an ambiguous response, reconcile in SoftOne by supplier, date and source number in remarks; the UI blocks resending. No automatic retries. To resolve a confirmed failed insert, use an audited administrative reconciliation before releasing the record.
 - Local demo only: INVOICEAI_SOFTONE_DEMO_COMPANY_ID enables a labelled simulation for the specified synthetic company. The simulator makes no network requests to ERP and returns a fake receipt only.
+
+## Real local document reading
+
+Compile the native scanner with `swiftc scripts/invoiceai-local-scan.swift -o storage/app/bin/invoiceai-local-scan`.
+In the local preview set INVOICEAI_LOCAL_SCAN_BINARY to the absolute binary path and INVOICEAI_LOCAL_PDFTOTEXT to an installed Poppler pdftotext executable for text with preserved layout. The workspace upload for the designated local SoftOne preview tenant accepts one PDF (at most eight pages), JPEG or PNG up to 10 MB per run. It reads embedded PDF text when available, otherwise Vision OCR, and independently decodes visible QR codes. It does not open or resolve the decoded value. Invoice files remain on private storage and raw scan data is encrypted. Only supported labels/table layouts populate structured fields; partial reads remain review-only and the SoftOne preview never sends real requests.
