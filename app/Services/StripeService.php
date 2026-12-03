@@ -74,13 +74,15 @@ class StripeService
         Plan $plan,
         string $successUrl,
         string $cancelUrl,
-        array $metadata = []
+        array $metadata = [],
+        ?string $idempotencyKey = null,
+        ?string $checkoutLocale = null
     ): \Stripe\Checkout\Session {
         if (!$this->isConfigured()) {
             throw new \Exception('Το σύστημα πληρωμών (Stripe) δεν έχει ρυθμιστεί.');
         }
 
-        return $this->client->checkout->sessions->create([
+        $params = [
             'customer' => $customerId,
             'payment_method_types' => ['card'],
             'line_items' => [
@@ -92,12 +94,21 @@ class StripeService
             'mode' => 'subscription',
             'success_url' => $successUrl,
             'cancel_url' => $cancelUrl,
-            'locale' => self::stripeLocale(),
+            'locale' => $checkoutLocale ?? self::stripeLocale(),
+            ...($idempotencyKey !== null ? [
+                'adaptive_pricing' => ['enabled' => false],
+                'automatic_tax' => ['enabled' => false],
+                'allow_promotion_codes' => false,
+            ] : []),
             'metadata' => $metadata,
             'subscription_data' => [
                 'metadata' => $metadata,
             ],
-        ]);
+        ];
+
+        return $idempotencyKey === null
+            ? $this->client->checkout->sessions->create($params)
+            : $this->client->checkout->sessions->create($params, ['idempotency_key' => $idempotencyKey]);
     }
 
     /**
