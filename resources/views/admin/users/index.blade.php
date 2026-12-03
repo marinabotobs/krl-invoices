@@ -1,156 +1,100 @@
-@extends('workspace.settings-layout')
-
+@extends('workspace.layout')
 @section('title', 'Διαχείριση χρηστών')
+@section('css')
+    <link rel="stylesheet" href="{{ asset('css/invoiceai-admin-directory.css') }}?v={{ @filemtime(public_path('css/invoiceai-admin-directory.css')) ?: '1' }}">
+@endsection
+@section('workspace')
+    @php
+        $users->withQueryString();
+        $roles = ['owner' => 'Ιδιοκτήτης', 'admin' => 'Διαχειριστής', 'member' => 'Μέλος'];
+        $hasFilters = request()->anyFilled(['search', 'company_id', 'role', 'is_super_admin']);
+    @endphp
+    <article class="iai-directory">
+        <header class="iai-directory-heading">
+            <div><h1>Χρήστες</h1><p>Βρες λογαριασμούς ανά εταιρεία, ρόλο ή δικαιώματα.</p></div>
+        </header>
 
-@section('content_header')
-    <h1>Διαχείριση χρηστών</h1>
-@stop
-
-@section('content')
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible">
-            <button type="button" class="close" data-dismiss="alert">&times;</button>
-            {{ session('success') }}
-        </div>
-    @endif
-
-    @if(session('error'))
-        <div class="alert alert-danger alert-dismissible">
-            <button type="button" class="close" data-dismiss="alert">&times;</button>
-            {{ session('error') }}
-        </div>
-    @endif
-
-    <!-- Filters -->
-    <div class="card">
-        <div class="card-header">
-            <h3 class="card-title">Φίλτρα</h3>
-        </div>
-        <div class="card-body">
-            <form action="{{ route('admin.users.index') }}" method="GET" class="row">
-                <div class="col-md-3">
-                    <div class="form-group">
-                        <label>Αναζήτηση</label>
-                        <input type="text" name="search" class="form-control"
-                               placeholder="Όνομα ή email" value="{{ request('search') }}">
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="form-group">
-                        <label>Εταιρεία</label>
-                        <select name="company_id" class="form-control">
-                            <option value="">Όλες οι εταιρείες</option>
-                            @foreach($companies as $company)
-                                <option value="{{ $company->id }}" {{ request('company_id') == $company->id ? 'selected' : '' }}>
-                                    {{ $company->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-                <div class="col-md-2">
-                    <div class="form-group">
-                        <label>Ρόλος</label>
-                        <select name="role" class="form-control">
-                            <option value="">Όλοι οι ρόλοι</option>
-                            <option value="owner" {{ request('role') === 'owner' ? 'selected' : '' }}>Ιδιοκτήτης</option>
-                            <option value="admin" {{ request('role') === 'admin' ? 'selected' : '' }}>Διαχειριστής</option>
-                            <option value="member" {{ request('role') === 'member' ? 'selected' : '' }}>Μέλος</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="col-md-2">
-                    <div class="form-group">
-                        <label>Super Admin</label>
-                        <select name="is_super_admin" class="form-control">
-                            <option value="">Όλοι</option>
-                            <option value="1" {{ request('is_super_admin') === '1' ? 'selected' : '' }}>Ναι</option>
-                            <option value="0" {{ request('is_super_admin') === '0' ? 'selected' : '' }}>Όχι</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="col-md-2 d-flex align-items-end">
-                    <div class="form-group">
-                        <button type="submit" class="btn btn-primary">
-                            <i class="fas fa-search mr-1"></i> Φιλτράρισμα
-                        </button>
-                        <a href="{{ route('admin.users.index') }}" class="btn btn-default">Καθαρισμός</a>
-                    </div>
+        <section class="iai-directory-panel" aria-labelledby="admin-users-list">
+            <header class="iai-directory-panel-head"><h2 id="admin-users-list">Κατάλογος χρηστών</h2><span>{{ number_el($users->total()) }} {{ $users->total() === 1 ? 'χρήστης' : 'χρήστες' }}</span></header>
+            <form action="{{ route('admin.users.index') }}" method="GET" role="search" aria-label="Φίλτρα χρηστών" class="iai-directory-filters">
+                <label>Αναζήτηση
+                    <input type="search" name="search" maxlength="160" placeholder="Όνομα ή email" value="{{ request('search') }}">
+                </label>
+                <label>Εταιρεία
+                    <select name="company_id">
+                        <option value="">Όλες οι εταιρείες</option>
+                        @foreach($companies as $company)
+                            <option value="{{ $company->id }}" @selected(request('company_id') == $company->id)>{{ $company->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label>Ρόλος
+                    <select name="role">
+                        <option value="">Όλοι οι ρόλοι</option>
+                        @foreach($roles as $value => $label)
+                            <option value="{{ $value }}" @selected(request('role') === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label>Super Admin
+                    <select name="is_super_admin">
+                        <option value="">Όλοι</option>
+                        <option value="1" @selected(request('is_super_admin') === '1')>Ναι</option>
+                        <option value="0" @selected(request('is_super_admin') === '0')>Όχι</option>
+                    </select>
+                </label>
+                <div class="iai-directory-filter-actions">
+                    <button class="iai-work-primary" type="submit">Φιλτράρισμα</button>
+                    @if($hasFilters)<a href="{{ route('admin.users.index') }}">Καθαρισμός</a>@endif
                 </div>
             </form>
-        </div>
-    </div>
-
-    <!-- Users Table -->
-    <div class="card">
-        <div class="card-body p-0">
-            <table class="table table-striped">
-                <thead>
-                    <tr>
-                        <th>Όνομα</th>
-                        <th>Email</th>
-                        <th>Εταιρεία</th>
-                        <th>Ρόλος</th>
-                        <th>Super Admin</th>
-                        <th>Δημιουργία</th>
-                        <th>Ενέργειες</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($users as $user)
-                        <tr>
-                            <td>{{ $user->name }}</td>
-                            <td>{{ $user->email }}</td>
-                            <td>
-                                @if($user->company)
-                                    <a href="{{ route('admin.companies.show', $user->company) }}">
-                                        {{ $user->company->name }}
-                                    </a>
-                                @else
-                                    <span class="text-muted">Χωρίς εταιρεία</span>
-                                @endif
-                            </td>
-                            <td>
-                                <span class="badge badge-{{ $user->role === 'owner' ? 'success' : ($user->role === 'admin' ? 'warning' : 'secondary') }}">
-                                    {{ ['owner' => 'Ιδιοκτήτης', 'admin' => 'Διαχειριστής', 'member' => 'Μέλος'][$user->role] ?? $user->role }}
-                                </span>
-                            </td>
-                            <td>
-                                @if($user->is_super_admin)
-                                    <span class="badge badge-danger">Ναι</span>
-                                @else
-                                    <span class="text-muted">Όχι</span>
-                                @endif
-                            </td>
-                            <td>{{ date_el($user->created_at) }}</td>
-                            <td>
-                                <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-sm btn-warning" title="Επεξεργασία">
-                                    <i class="fas fa-edit"></i>
-                                </a>
-                                @if($user->id !== auth()->id() && !$user->is_super_admin)
-                                    <form action="{{ route('admin.users.impersonate', $user) }}" method="POST" class="d-inline">
-                                        @csrf
-                                        <button type="submit" class="btn btn-sm btn-info" title="Σύνδεση ως χρήστης">
-                                            <i class="fas fa-user-secret"></i>
-                                        </button>
-                                    </form>
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7" class="text-center py-4">
-                                <p class="text-muted mb-0">Δεν βρέθηκαν χρήστες.</p>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        @if($users->hasPages())
-            <div class="card-footer">
-                {{ $users->withQueryString()->links() }}
-            </div>
-        @endif
-    </div>
-@stop
+            @if($users->isNotEmpty())
+                <table class="iai-directory-table" role="table" aria-labelledby="admin-users-list">
+                    <thead role="rowgroup">
+                        <tr role="row"><th scope="col" role="columnheader">Χρήστης</th><th scope="col" role="columnheader">Εταιρεία</th><th scope="col" role="columnheader">Ρόλος</th><th scope="col" role="columnheader">Δημιουργία</th><th scope="col" role="columnheader">Ενέργειες</th></tr>
+                    </thead>
+                    <tbody role="rowgroup">
+                        @foreach($users as $user)
+                            <tr role="row">
+                                <th scope="row" role="rowheader">
+                                    <strong class="iai-directory-name">{{ $user->name }}</strong>
+                                    <span class="iai-directory-meta">{{ $user->email }}</span>
+                                </th>
+                                <td role="cell">
+                                    <span class="iai-directory-mobile" aria-hidden="true">Εταιρεία</span>
+                                    @if($user->company)<a href="{{ route('admin.companies.show', $user->company) }}">{{ $user->company->name }}</a>@else<span class="iai-directory-muted">Χωρίς εταιρεία</span>@endif
+                                </td>
+                                <td role="cell">
+                                    <span class="iai-directory-mobile" aria-hidden="true">Ρόλος</span>
+                                    <div class="iai-directory-chips">
+                                        <span class="iai-directory-chip">{{ $roles[$user->role] ?? $user->role }}</span>
+                                        @if($user->is_super_admin)<span class="iai-directory-chip iai-directory-chip--privilege">Super Admin</span>@endif
+                                    </div>
+                                </td>
+                                <td role="cell"><span class="iai-directory-mobile" aria-hidden="true">Δημιουργία</span><span class="iai-directory-numeric">{{ date_el($user->created_at) }}</span></td>
+                                <td role="cell" class="iai-directory-actions">
+                                    <a class="iai-work-secondary" href="{{ route('admin.users.edit', $user) }}" aria-label="Επεξεργασία: {{ $user->name }}">Επεξεργασία</a>
+                                    @if($user->id !== auth()->id() && !$user->is_super_admin)
+                                        <details class="iai-directory-alternate">
+                                            <summary>Σύνδεση ως χρήστης</summary>
+                                            <form action="{{ route('admin.users.impersonate', $user) }}" method="POST">
+                                                @csrf
+                                                <button type="submit" class="iai-work-secondary" aria-label="Συνέχεια ως {{ $user->name }}">Συνέχεια</button>
+                                            </form>
+                                        </details>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+                @include('admin.partials.directory-pagination', ['records' => $users, 'label' => 'Σελίδες χρηστών'])
+            @else
+                <div class="iai-directory-empty">
+                    @include('partials.obs-icon', ['name' => 'user'])
+                    <strong>{{ $hasFilters ? 'Δεν βρέθηκαν χρήστες με αυτά τα φίλτρα.' : 'Δεν βρέθηκαν χρήστες.' }}</strong>
+                </div>
+            @endif
+        </section>
+    </article>
+@endsection

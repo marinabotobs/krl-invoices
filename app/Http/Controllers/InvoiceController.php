@@ -6,11 +6,13 @@ use App\Models\Invoice;
 use App\Models\InvoiceDiscount;
 use App\Models\InvoiceLineItem;
 use App\Models\InvoiceOtherCharge;
+use App\Models\SoftoneTransmission;
 use App\Notifications\WhatsApp\InvoiceProcessed;
 use App\Notifications\WhatsApp\InvoiceFailed;
 use App\Notifications\WhatsApp\UsageWarning;
 use App\Services\ClaudeInvoiceExtractor;
 use App\Services\DemoInvoiceSample;
+use App\Services\InvoiceListStatus;
 use App\Services\LocalInvoiceDetails;
 use App\Services\LocalInvoiceScanner;
 use App\Services\LocalOrderConfirmation;
@@ -40,9 +42,28 @@ class InvoiceController extends Controller
             $query->where(fn ($builder) => $builder->whereLike('invoice_number', '%'.$search.'%')
                 ->orWhereLike('issuer_name', '%'.$search.'%'));
         }
-        $invoices = $query->paginate(15)->withQueryString();
+        $invoices = $query->with(['lineItems', 'discounts', 'otherCharges'])->paginate(15)->withQueryString();
+        $companyId = (int) $request->user()->company_id;
+        $transmissions = $companyId > 0 && $request->user()->isAdmin() ? SoftoneTransmission::query()
+            ->where('company_id', $companyId)->whereIn('invoice_id', $invoices->pluck('id'))
+            ->where('simulated', SoftoneGateway::demo($companyId))->orderBy('id')->get()->keyBy('invoice_id') : collect();
+        $rows = $invoices->map(fn (Invoice $invoice) => [
+            'id' => $invoice->id, 'issuer' => $invoice->issuer_name ?: 'Χωρίς εκδότη',
+            'number' => $invoice->invoice_number, 'date' => $invoice->invoice_date?->format('d/m/Y'),
+            'uploaded' => $invoice->created_at ? date_el($invoice->created_at) : null,
+            'url' => route('invoices.show', $invoice),
+        ] + InvoiceListStatus::forInvoice($invoice, $transmissions->get($invoice->id)))->all();
+        $directory = ['rows' => $rows, 'query' => $search, 'office' => $office, 'clientName' => $client?->name,
+            'clientId' => $client?->id, 'total' => $invoices->total(),
+            'page' => $invoices->currentPage(), 'lastPage' => $invoices->lastPage(),
+            'previous' => $invoices->previousPageUrl(), 'next' => $invoices->nextPageUrl(),
+            'index' => route('invoices.index'), 'clear' => route('invoices.index', $client ? ['client' => $client->id] : []),
+            'upload' => route('invoices.create', $client ? ['client' => $client->id] : []),
+            'export' => $companyId > 0 && (int) current_company()?->id === $companyId
+                ? route('invoices.export', array_filter(['client' => $client?->id, 'q' => $search], fn ($value) => $value !== null && $value !== '')) : null,
+            'clients' => $office ? route('accounting.clients.index') : null];
 
-        return view('workspace.invoices', compact('invoices', 'search', 'client', 'office'));
+        return view('workspace.invoices', compact('directory'));
     }
 
     private function selectedClient(Request $request): ?\App\Models\AccountingClient

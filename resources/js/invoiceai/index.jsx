@@ -1,5 +1,6 @@
 import { mountAccountingOffice } from './accounting.jsx';
 import './review.jsx';
+import { mountInvoiceDirectory } from './invoice-directory.jsx';
 import UploadPicker from './upload.jsx';
 import { mountBilling, mountBillingDetails, mountWorkspaceNav } from './workspace-shell.jsx';
 import React, { useEffect, useRef, useState } from 'react';
@@ -242,3 +243,4 @@ mountBilling();
 mountBillingDetails();
 
 mountAccountingOffice();
+mountInvoiceDirectory();

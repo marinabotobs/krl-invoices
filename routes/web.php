@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\SubscriptionRegistrationController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\InvoiceCsvExportController;
 use App\Http\Controllers\InvoiceWorkspaceController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SoftoneController;
@@ -53,6 +54,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
     Route::get('/invoices/create', [InvoiceController::class, 'create'])->name('invoices.create');
     Route::post('/invoices', [InvoiceController::class, 'store'])->name('invoices.store');
+    Route::get('/invoices/export.csv', [InvoiceCsvExportController::class, '__invoke'])->middleware('throttle:10,1')->name('invoices.export');
     Route::get('/invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
     Route::get('/invoices/{invoice}/file', [InvoiceController::class, 'file'])->name('invoices.file');
     Route::delete('/invoices/{invoice}', [InvoiceController::class, 'destroy'])->name('invoices.destroy');
