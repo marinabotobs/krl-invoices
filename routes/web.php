@@ -54,6 +54,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/accounting/clients', [AccountingClientController::class, 'index'])->name('accounting.clients.index');
     Route::post('/accounting/clients', [AccountingClientController::class, 'store'])->middleware('throttle:20,1')->name('accounting.clients.store');
 
+    Route::get('/accounting/mydata/preview', \App\Http\Controllers\MydataIncomingPreviewController::class)->name('accounting.mydata.preview');
+
     // Invoice routes
     Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');
     Route::get('/invoices/create', [InvoiceController::class, 'create'])->name('invoices.create');
@@ -145,6 +147,10 @@ Route::middleware(['auth', 'super_admin'])->prefix('admin')->name('admin.')->gro
     Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
     Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
     Route::post('/users/{user}/impersonate', [UserController::class, 'impersonate'])->name('users.impersonate');
+
+    Route::get('/mydata/sandbox', \App\Http\Controllers\Admin\MydataSandboxController::class)->name('mydata.sandbox');
+    Route::post('/mydata/sandbox', \App\Http\Controllers\Admin\MydataSandboxController::class)
+        ->middleware('throttle:4,1')->name('mydata.sandbox.fetch');
 
     // Stripe settings
     Route::get('/stripe/setup', [StripeConnectController::class, 'setup'])->name('stripe.setup');

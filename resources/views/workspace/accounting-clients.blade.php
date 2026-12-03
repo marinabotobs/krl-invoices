@@ -16,6 +16,9 @@
             'errors' => ['name' => $errors->first('name'), 'vat' => $errors->first('vat_number')],
         ];
     @endphp
+    @if(\App\Services\SoftoneGateway::demo((int) auth()->user()->company_id))
+        <p><a class="iai-work-secondary" href="{{ route('accounting.mydata.preview') }}">Εισερχόμενα myDATA · προβολή δείγματος</a></p>
+    @endif
     <div data-invoiceai-office>
         <script type="application/json">{!! json_encode($data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR) !!}</script>
         <header class="iai-work-head">
