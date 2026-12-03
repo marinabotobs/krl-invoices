@@ -50,6 +50,21 @@ class LocalInvoiceAiTest extends TestCase
         $this->assertTrue($result['amounts_agree']);
     }
 
+    public function test_a_complete_printed_overview_is_preferred_over_detail_rows(): void
+    {
+        [$source, $model] = $this->fixture();
+        $source .= "\nService    Period    Total (excl. VAT)    Tax    Total\n"
+            ."Hosting plan    03/2026    €1,234.50   €0.00   €1,234.50\n"
+            ."Backup    03/2026    €3.50   €0.00   €3.50\n"
+            ."Total    €1,238.00   €0.00   €1,238.00\n";
+        $model['lines'] = [['description' => 'Hosting plan', 'line_total' => 3.50]];
+        $result = LocalInvoiceAi::normalize($model, $source);
+
+        $this->assertSame([1234.5, 3.5], array_column($result['line_items'], 'line_total'));
+        $this->assertTrue($result['amounts_agree']);
+        $this->assertFalse($result['complete']);
+    }
+
     public function test_unseen_values_and_duplicate_totals_do_not_pass_reconciliation(): void
     {
         [$source, $model] = $this->fixture();

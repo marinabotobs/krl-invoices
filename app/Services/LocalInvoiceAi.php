@@ -93,6 +93,36 @@ PROMPT;
         return $values;
     }
 
+    private static function reconciledOverview(string $text, array $totals): array
+    {
+        if (! preg_match('/^\h*Service\h+Period\h+Total\h*\(excl\.\h*VAT\)\h+Tax\h+Total\h*$(.*?)^\h*Total\h+([^\r\n]*)$/mis', $text, $table)) {
+            return [];
+        }
+        $wanted = array_map(fn ($value) => SoftoneInvoice::cents($value), array_values($totals));
+        if (self::printedCents($table[2]) !== $wanted || $wanted[1] !== 0 || $wanted[0] !== $wanted[2]) {
+            return [];
+        }
+
+        $lines = [];
+        foreach (preg_split('/\R/u', $table[1]) ?: [] as $row) {
+            if (trim($row) === '' || preg_match('/^\h*[A-Z][0-9]{1,3}\h*$/D', $row)) {
+                continue;
+            }
+            if (! preg_match('/^\h*(\S.*?)\h{2,}(?:0[1-9]|1[0-2])\/\d{4}\h{2,}(.+)$/uD', $row, $match)
+                || ($description = self::clean($match[1])) === null) {
+                return [];
+            }
+            $values = self::printedCents($match[2]);
+            if (count($values) !== 3 || $values[1] !== 0 || $values[0] !== $values[2]) {
+                return [];
+            }
+            $lines[] = ['description' => $description, 'line_total' => $values[0] / 100,
+                'quantity' => null, 'unit_price' => null, 'vat_rate' => null];
+        }
+
+        return count($lines) <= 100 && array_sum(array_map(fn ($row) => SoftoneInvoice::cents($row['line_total']), $lines)) === $wanted[0] ? $lines : [];
+    }
+
     public static function normalize(mixed $model, string $text): ?array
     {
         if (! is_array($model) || ! is_array($model['lines'] ?? null) || count($model['lines']) > 100
@@ -167,6 +197,15 @@ PROMPT;
         if ($currency && (! preg_match('/^[A-Z]{3}$/D', $currency) || (! preg_match('/\b'.preg_quote($currency, '/').'\b/', $text)
             && ! ($currency === 'EUR' && str_contains($text, '€'))))) {
             $currency = null;
+        }
+        // A reconciled printed summary is stronger evidence than AI amounts selected from
+        // repeated detail pages. Use it only when every service row and all totals agree.
+        if ($hasNetTaxGrossColumns && ! in_array(null, $totals, true)) {
+            $printed = self::reconciledOverview($text, $totals);
+            if ($printed !== []) {
+                $lines = $printed;
+                $unconfirmed = 0;
+            }
         }
         $agree = $unconfirmed === 0 && $lines !== [] && ! in_array(null, $totals, true)
             && array_sum(array_map(fn ($row) => SoftoneInvoice::cents($row['line_total']), $lines)) === SoftoneInvoice::cents($totals['subtotal'])
