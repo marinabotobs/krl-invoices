@@ -10,6 +10,8 @@ use App\Notifications\WhatsApp\InvoiceProcessed;
 use App\Notifications\WhatsApp\InvoiceFailed;
 use App\Notifications\WhatsApp\UsageWarning;
 use App\Services\ClaudeInvoiceExtractor;
+use App\Services\DemoInvoiceSample;
+use App\Services\SoftoneGateway;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -39,30 +41,42 @@ class InvoiceController extends Controller
     {
         $built = is_file(public_path('build/manifest.json')) || is_file(public_path('hot'));
 
-        return view($built ? 'workspace.upload' : 'invoices.create');
+        return view($built ? 'workspace.upload' : 'invoices.create', [
+            'usesSyntheticSample' => SoftoneGateway::demo((int) current_company()?->id),
+            'sampleAvailable' => DemoInvoiceSample::available(),
+        ]);
     }
 
-    public function store(Request $request, ClaudeInvoiceExtractor $extractor)
+    public function store(Request $request)
     {
-        $request->validate([
-            'invoice_files' => 'required|array|min:1',
-            'invoice_files.*' => ['required', 'file', 'max:10240', 'mimes:jpg,jpeg,png,pdf'],
-        ]);
-
         $company = current_company();
 
-        // Users without a company cannot upload: their rows would belong to no tenant
-        // and they would bypass the subscription/limit checks below.
-        if (!$company && !$request->user()->is_super_admin) {
+        // Users without a company cannot upload.
+        if (! $company && ! $request->user()->is_super_admin) {
             return redirect()->route('dashboard')
-                ->with('error', 'Ο λογαριασμός σας δεν είναι συνδεδεμένος με εταιρεία. Επικοινωνήστε με την υποστήριξη στο ' . config('legal.company.support_email') . '.');
+                ->with('error', 'Ο λογαριασμός σας δεν είναι συνδεδεμένος με εταιρεία.');
+        }
+
+        $demo = SoftoneGateway::demo((int) $company?->id);
+        if ($request->boolean('use_demo_sample') && $demo && DemoInvoiceSample::available()) {
+            $files = [DemoInvoiceSample::file()];
+        } else {
+            $request->validate([
+                'invoice_files' => 'required|array|min:1',
+                'invoice_files.*' => ['required', 'file', 'max:10240', 'mimes:jpg,jpeg,png,pdf'],
+            ]);
+            $files = $request->file('invoice_files');
+        }
+
+        if ($demo && collect($files)->contains(fn ($file) => ! DemoInvoiceSample::matches($file))) {
+            return back()->with('error', 'Η τοπική προσομοίωση δέχεται μόνο το συνθετικό δείγμα. Δεν αποθηκεύτηκε ούτε στάλθηκε το αρχείο σας.');
         }
         // Local free trial (only when there is no active paid subscription): total limit and
         // end date are enforced per file with an atomic reservation below.
         $trial = ($company && !$request->user()->is_super_admin) ? $company->governingTrial() : null;
 
         if ($trial) {
-            $denial = $trial->denial(count($request->file('invoice_files')));
+            $denial = $trial->denial(count($files));
 
             if ($denial) {
                 return redirect()->route('billing.plans')->with('error', $denial['message']);
@@ -73,7 +87,6 @@ class InvoiceController extends Controller
                     ->with('error', 'Επιλέξτε πακέτο συνδρομής για να ανεβάσετε τιμολόγια.');
             }
 
-            $files = $request->file('invoice_files');
             $remaining = $company->invoicesRemainingThisMonth();
 
             if (count($files) > $remaining) {
@@ -86,7 +99,15 @@ class InvoiceController extends Controller
             }
         }
 
-        $files = $request->file('invoice_files');
+        $extractor = null;
+        if (! $demo) {
+            try {
+                $extractor = app(ClaudeInvoiceExtractor::class);
+            } catch (Exception) {
+                return back()->with('error', 'Η υπηρεσία ανάλυσης δεν έχει ρυθμιστεί. Δεν αποθηκεύτηκε ούτε στάλθηκε το αρχείο σας.');
+            }
+        }
+
         $processedCount = 0;
         $errors = [];
         $lastInvoice = null;
@@ -103,7 +124,7 @@ class InvoiceController extends Controller
             $path = $file->store('invoices', Invoice::FILE_DISK);
 
             try {
-                $extractedData = $extractor->extract($path, Invoice::FILE_DISK);
+                $extractedData = $demo ? DemoInvoiceSample::fields() : $extractor->extract($path, Invoice::FILE_DISK);
 
                 $invoice = DB::transaction(function () use ($extractedData, $path, $originalFilename, $request) {
                     $invoice = Invoice::create([
@@ -166,7 +187,9 @@ class InvoiceController extends Controller
 
                 // Send WhatsApp notification for processed invoice
                 try {
-                    $request->user()->notify(new InvoiceProcessed($invoice));
+                    if (! $demo) {
+                        $request->user()->notify(new InvoiceProcessed($invoice));
+                    }
                 } catch (Exception $e) {
                     Log::warning('WhatsApp notification failed for processed invoice', ['exception' => get_class($e), 'invoice_id' => $invoice->id]);
                 }
@@ -174,7 +197,9 @@ class InvoiceController extends Controller
                 // Increment invoice usage for the company (paid plans; a trial slot is already taken)
                 if ($company && !$request->user()->is_super_admin && !$trial) {
                     $company->incrementInvoiceUsage();
-                    $this->checkUsageWarning($request->user(), $company);
+                    if (! $demo) {
+                        $this->checkUsageWarning($request->user(), $company);
+                    }
                 }
 
             } catch (Exception $e) {
@@ -194,10 +219,12 @@ class InvoiceController extends Controller
                 // WhatsApp notification (live WaSenderAPI feature): only the safe user-facing text,
                 // never the raw exception message (it can contain invoice values).
                 try {
-                    $request->user()->notify(new InvoiceFailed(
-                        $originalFilename,
-                        $safe ? $e->getMessage() : 'Σφάλμα κατά την επεξεργασία. Δοκιμάστε ξανά.'
-                    ));
+                    if (! $demo) {
+                        $request->user()->notify(new InvoiceFailed(
+                            $originalFilename,
+                            $safe ? $e->getMessage() : 'Σφάλμα κατά την επεξεργασία. Δοκιμάστε ξανά.'
+                        ));
+                    }
                 } catch (Exception $notifyError) {
                     Log::warning('WhatsApp notification failed for processing error', ['exception' => get_class($notifyError)]);
                 }
@@ -216,6 +243,10 @@ class InvoiceController extends Controller
 
         if (!empty($errors)) {
             $message .= ' Ορισμένα αρχεία απέτυχαν: ' . implode('; ', $errors);
+        }
+
+        if ($demo) {
+            $message = 'Το συνθετικό δείγμα επεξεργάστηκε σε προσομοίωση. Δεν στάλθηκε αρχείο σε εξωτερική υπηρεσία.';
         }
 
         if ($processedCount === 1 && $lastInvoice) {

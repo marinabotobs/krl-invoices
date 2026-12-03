@@ -22,7 +22,18 @@
         </form>
         <aside class="iai-work-panel iai-upload-help">
             <h2>Πριν ανεβάσεις αρχείο</h2>
-            <p>Το περιεχόμενο αποστέλλεται στην Anthropic για την εξαγωγή. Έλεγξε το αποτέλεσμα πριν από λογιστική χρήση.</p>
+            @if($usesSyntheticSample)
+                <p>Τοπική προσομοίωση. Δέχεται μόνο το συνθετικό δείγμα και δεν στέλνει τίποτα εκτός Mac mini.</p>
+                @if($sampleAvailable)
+                    <form method="post" action="{{ route('invoices.store') }}" class="iai-erp-test">
+                        @csrf
+                        <input type="hidden" name="use_demo_sample" value="1">
+                        <button type="submit" class="iai-work-primary">Χρήση συνθετικού δείγματος</button>
+                    </form>
+                @endif
+            @else
+                <p>Το περιεχόμενο αποστέλλεται στην Anthropic για την εξαγωγή. Έλεγξε το αποτέλεσμα πριν από λογιστική χρήση.</p>
+            @endif
             <a href="{{ route('legal.privacy') }}">Πολιτική Απορρήτου</a>
             <hr>
             <p>Θες να δεις τη ροή χωρίς δικό σου αρχείο;</p>
