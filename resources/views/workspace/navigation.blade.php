@@ -3,7 +3,7 @@
     $routeName = request()->route()?->getName();
     $groups = [
         ['name' => 'Τιμολόγια', 'items' => [
-            ['dashboard', 'Επισκόπηση', 'home', ['dashboard']],
+            ...(current_company()?->isAccountingOffice() ? [['accounting.clients.index', 'Πελάτες γραφείου', 'building', ['accounting.clients.*']]] : [['dashboard', 'Επισκόπηση', 'home', ['dashboard']]]),
             ['invoices.index', 'Όλα τα τιμολόγια', 'file', ['invoices.index', 'invoices.show']],
             ['invoices.create', 'Μεταφόρτωση', 'upload', ['invoices.create']],
         ]],

@@ -5,6 +5,7 @@
 @endsection
 @section('workspace')
     @php
+        $accountingClient = $invoice->accounting_client_id ? $invoice->accountingClient : null;
         $formatAmount = fn ($n) => $invoice->currency ? money_el($n, $invoice->currency) : number_el($n, 2);
         $formatQuantity = fn ($n) => rtrim(rtrim(number_el($n, 4), '0'), ',');
         $hasFile = $invoice->fileDisk() !== null;
@@ -19,11 +20,12 @@
         $requiresAttention = $localIncomplete || !$invoice->totals_match;
     @endphp
     <article class="iai-invoice-review" aria-labelledby="invoice-review-title">
-        <a class="iai-review-back" href="{{ route('invoices.index') }}">
-            <span class="iai-review-back-icon">@include('partials.obs-icon', ['name' => 'arrow'])</span> Όλα τα τιμολόγια
+        <a class="iai-review-back" href="{{ route('invoices.index', $accountingClient ? ['client' => $accountingClient->id] : []) }}">
+            <span class="iai-review-back-icon">@include('partials.obs-icon', ['name' => 'arrow'])</span> {{ $accountingClient ? 'Παραστατικά πελάτη' : 'Όλα τα τιμολόγια' }}
         </a>
         <header class="iai-review-heading">
             <div class="iai-review-heading-copy">
+                @if($accountingClient)<p class="iai-eyecap">Πελάτης: {{ $accountingClient->name }}</p>@endif
                 <h1 id="invoice-review-title">{{ $orderConfirmation !== null ? 'Επιβεβαίωση παραγγελίας' : 'Έλεγχος τιμολογίου' }}</h1>
                 @if($orderConfirmation === null)<p class="iai-review-id">{{ $invoice->invoice_number ?: 'Χωρίς αριθμό' }} · {{ $invoice->invoice_date?->format('d/m/Y') ?: 'Χωρίς ημερομηνία' }}</p>@endif
             </div>

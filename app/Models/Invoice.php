@@ -19,6 +19,7 @@ class Invoice extends Model
     protected $fillable = [
         'user_id',
         'company_id',
+        'accounting_client_id',
         'invoice_number',
         'invoice_date',
         'issuer_name',
@@ -39,6 +40,12 @@ class Invoice extends Model
     /**
      * The attributes that should be cast.
      */
+    public function accountingClient(): BelongsTo
+    {
+        // An imported or inconsistent record must never expose another firm's client.
+        return $this->belongsTo(AccountingClient::class)->where('company_id', $this->company_id);
+    }
+
     protected $casts = [
         'invoice_date' => 'date',
         'subtotal' => 'decimal:2',

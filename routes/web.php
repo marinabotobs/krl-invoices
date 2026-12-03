@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\CompanyWizardController;
 use App\Http\Controllers\Admin\StripeConnectController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\ApiTokenController;
+use App\Http\Controllers\AccountingClientController;
 use App\Http\Controllers\Auth\SubscriptionRegistrationController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\CompanyController;
@@ -44,6 +45,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    Route::get('/accounting/clients', [AccountingClientController::class, 'index'])->name('accounting.clients.index');
+    Route::post('/accounting/clients', [AccountingClientController::class, 'store'])->middleware('throttle:20,1')->name('accounting.clients.store');
 
     // Invoice routes
     Route::get('/invoices', [InvoiceController::class, 'index'])->name('invoices.index');

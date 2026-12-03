@@ -9,6 +9,10 @@ class InvoiceWorkspaceController extends Controller
 {
     public function __invoke()
     {
+        if (current_company()?->isAccountingOffice()) {
+            return redirect()->route('accounting.clients.index');
+        }
+
         if (! is_file(public_path('build/manifest.json')) && ! is_file(public_path('hot'))) {
             return view('dashboard');
         }

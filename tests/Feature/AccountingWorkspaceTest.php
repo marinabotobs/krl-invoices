@@ -1,0 +1,53 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Company;
+use App\Models\Invoice;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class AccountingWorkspaceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function office(string $name): Company
+    {
+        return Company::create(['name' => $name, 'email' => $name.'@example.test', 'workspace_type' => 'accounting']);
+    }
+
+    public function test_customer_cannot_be_read_or_selected_by_another_office(): void
+    {
+        $company = $this->office('Office A');
+        $own = $company->accountingClients()->create(['name' => 'Own client']);
+        $foreign = $this->office('Office B')->accountingClients()->create(['name' => 'Foreign client']);
+        $owner = User::factory()->create(['company_id' => $company->id, 'role' => 'owner']);
+
+        $this->actingAs($owner)->get('/dashboard')->assertRedirect(route('accounting.clients.index'));
+        $this->get('/accounting/clients')->assertOk()->assertSee('Own client')->assertDontSee('Foreign client');
+        $this->get('/invoices/create')->assertRedirect(route('accounting.clients.index'));
+        $this->get('/invoices/create?client='.$own->id)->assertOk()->assertSee('Own client');
+        $this->get('/invoices/create?client='.$foreign->id)->assertNotFound();
+        $this->get('/invoices?client='.$foreign->id)->assertNotFound();
+        $this->post('/invoices', ['accounting_client_id' => $foreign->id])->assertNotFound();
+        $this->from('/invoices/create?client='.$own->id)->post('/invoices')->assertSessionHasErrors('accounting_client_id');
+        $this->assertDatabaseCount('invoices', 0);
+    }
+
+    public function test_client_filter_does_not_mix_invoices_and_members_cannot_add_clients(): void
+    {
+        $company = $this->office('Office');
+        $one = $company->accountingClients()->create(['name' => 'Client One']);
+        $two = $company->accountingClients()->create(['name' => 'Client Two']);
+        $user = User::factory()->create(['company_id' => $company->id, 'role' => 'member']);
+        foreach ([$one, $two] as $i => $client) {
+            Invoice::create(['company_id' => $company->id, 'user_id' => $user->id, 'accounting_client_id' => $client->id,
+                'issuer_name' => 'Fixture ISSUER '.($i + 1), 'file_path' => 'test-invoice-'.$i.'.pdf']);
+        }
+
+        $this->actingAs($user)->get('/invoices?client='.$one->id)->assertOk()
+            ->assertSee('Fixture ISSUER 1')->assertDontSee('Fixture ISSUER 2');
+        $this->post('/accounting/clients', ['name' => 'New client'])->assertForbidden();
+    }
+}

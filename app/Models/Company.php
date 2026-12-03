@@ -21,7 +21,18 @@ class Company extends Model
         'vat_number',
         'settings',
         'is_active',
+        'workspace_type',
     ];
+
+    public function isAccountingOffice(): bool
+    {
+        return $this->workspace_type === 'accounting';
+    }
+
+    public function accountingClients(): HasMany
+    {
+        return $this->hasMany(AccountingClient::class);
+    }
 
     protected $casts = [
         'settings' => 'array',

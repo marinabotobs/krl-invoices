@@ -6,9 +6,10 @@
 @section('workspace')
     @include('partials.trial-status', ['company' => current_company()])
     <header class="iai-intake-head">
-        <a class="iai-work-link" href="{{ route('invoices.index') }}">← Όλα τα τιμολόγια</a>
+        <a class="iai-work-link" href="{{ $client ? route('invoices.index', ['client' => $client->id]) : route('invoices.index') }}">← {{ $client ? 'Παραστατικά πελάτη' : 'Όλα τα τιμολόγια' }}</a>
         <span class="iai-eyecap">{{ $localScanning ? 'Τοπική ανάγνωση' : ($usesSyntheticSample ? 'Προσομοίωση' : 'Νέο παραστατικό') }}</span>
         <h1>Ανάλυση τιμολογίου</h1>
+        @if($client)<p><strong>Πελάτης: {{ $client->name }}</strong> · <a href="{{ route('accounting.clients.index') }}">Αλλαγή πελάτη</a></p>@endif
         <p>Ανέβασε το αρχείο, έλεγξε τις γραμμές και αποφάσισε αν θα το στείλεις στο ERP.</p>
     </header>
     <ol class="iai-intake-steps" aria-label="Βήματα ανάλυσης">
@@ -22,6 +23,7 @@
     <div class="iai-upload-layout iai-intake-grid">
         <form class="iai-work-panel iai-intake-form" action="{{ route('invoices.store') }}" method="post" enctype="multipart/form-data">
             @csrf
+            @if($client)<input type="hidden" name="accounting_client_id" value="{{ $client->id }}">@endif
             <h2>{{ $usesSyntheticSample && ! $localScanning ? 'Ανάλυση δείγματος' : 'Προσθήκη αρχείου' }}</h2>
             @if($usesSyntheticSample && ! $localScanning)
                 <p>Η προεπισκόπηση δέχεται μόνο το συνθετικό δείγμα.</p>
@@ -58,6 +60,7 @@
             @if($sampleAvailable && $localScanning)
                 <form method="post" action="{{ route('invoices.store') }}" class="iai-intake-sample">
                     @csrf
+            @if($client)<input type="hidden" name="accounting_client_id" value="{{ $client->id }}">@endif
                     <button type="submit" class="iai-work-secondary" name="use_demo_sample" value="1">Χρήση συνθετικού δείγματος</button>
                 </form>
             @elseif(!$usesSyntheticSample)

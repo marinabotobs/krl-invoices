@@ -132,12 +132,25 @@
                     <form method="POST" action="{{ route('register') }}" class="space-y-4">
                         @csrf
 
+                        <div>
+                            <label for="workspace_type" class="block text-sm font-medium text-gray-700 mb-1.5">{{ __('Τύπος λογαριασμού') }}</label>
+                            <select id="workspace_type" name="workspace_type" required
+                                @error('workspace_type') aria-invalid="true" aria-describedby="workspace-type-error" @enderror
+                                class="w-full px-4 py-2.5 rounded-xl border border-obs-line-2 focus:ring-2 focus:ring-obs-accent focus:border-obs-accent transition-colors @error('workspace_type') border-red-500 @enderror">
+                                <option value="business" @selected(old('workspace_type', 'business') !== 'accounting')>{{ __('Επιχείρηση') }}</option>
+                                <option value="accounting" @selected(old('workspace_type') === 'accounting')>{{ __('Λογιστικό γραφείο') }}</option>
+                            </select>
+                            @error('workspace_type')
+                                <p id="workspace-type-error" class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
                         <!-- Company & Name Row -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <!-- Company Name -->
                             <div>
                                 <label for="company_name" class="block text-sm font-medium text-gray-700 mb-1.5">{{ __('Επωνυμία εταιρείας') }}</label>
-                                <input type="text" id="company_name" name="company_name" value="{{ old('company_name') }}" required autofocus
+                                <input type="text" id="company_name" name="company_name" value="{{ old('company_name') }}" required
                                     class="w-full px-4 py-2.5 rounded-xl border border-obs-line-2 focus:ring-2 focus:ring-obs-accent focus:border-obs-accent transition-colors @error('company_name') border-red-500 @enderror"
                                     placeholder="{{ __('π.χ. Εταιρεία Α.Ε.') }}">
                                 @error('company_name')

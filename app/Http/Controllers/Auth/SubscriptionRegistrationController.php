@@ -49,22 +49,26 @@ class SubscriptionRegistrationController extends Controller
         // Trial length/limit are never read from the request (see TrialEntitlement::startFor).
         $isTrial = $request->input('plan_id') === self::TRIAL_CHOICE;
 
-        $request->validate([
+        $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
             'company_name' => ['required', 'string', 'max:255'],
+            'workspace_type' => ['sometimes', 'required', 'string', Rule::in(['business', 'accounting'])],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'plan_id' => $isTrial
                 ? ['required', Rule::in(config('subscription.trial.enabled') ? [self::TRIAL_CHOICE] : [])]
                 : ['required', 'integer', Rule::exists('plans', 'id')->where('is_active', true)],
             'terms' => ['accepted'],
         ], [
+            'workspace_type.in' => __('Επιλέξτε Επιχείρηση ή Λογιστικό γραφείο.'),
             'terms.accepted' => __('Για να συνεχίσετε πρέπει να αποδεχτείτε τους Όρους Χρήσης.'),
             'plan_id.in' => __('Η δωρεάν δοκιμή δεν είναι διαθέσιμη αυτή τη στιγμή. Επιλέξτε πακέτο.'),
         ]);
 
+        $workspaceType = $validated['workspace_type'] ?? 'business';
+
         if ($isTrial) {
-            return $this->startTrial($request);
+            return $this->startTrial($request, $workspaceType);
         }
 
         // Store registration data in session
@@ -73,6 +77,7 @@ class SubscriptionRegistrationController extends Controller
                 'name' => $request->name,
                 'email' => $request->email,
                 'company_name' => $request->company_name,
+                'workspace_type' => $workspaceType,
                 // Never keep the plaintext password in the session store.
                 'password_hash' => Hash::make($request->password),
                 'plan_id' => $request->plan_id,
@@ -88,15 +93,16 @@ class SubscriptionRegistrationController extends Controller
      * Free trial: create company + owner + trial entitlement in one transaction and log in.
      * No Stripe call, no customer/payment object, no card.
      */
-    protected function startTrial(Request $request)
+    protected function startTrial(Request $request, string $workspaceType)
     {
         // A half-finished paid registration must not linger next to the trial account.
         session()->forget('registration');
 
-        $user = DB::transaction(function () use ($request) {
+        $user = DB::transaction(function () use ($request, $workspaceType) {
             $company = Company::create([
                 'name' => $request->company_name,
                 'email' => $request->email,
+                'workspace_type' => $workspaceType,
                 'is_active' => true,
             ]);
 
@@ -230,6 +236,7 @@ class SubscriptionRegistrationController extends Controller
             $company = Company::create([
                 'name' => $registration['company_name'],
                 'email' => $registration['email'],
+                'workspace_type' => ($registration['workspace_type'] ?? null) === 'accounting' ? 'accounting' : 'business',
                 'is_active' => true,
             ]);
 

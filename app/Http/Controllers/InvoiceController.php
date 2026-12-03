@@ -26,7 +26,12 @@ class InvoiceController extends Controller
     public function index(Request $request)
     {
         $query = Invoice::orderByDesc('id');
-        if (! is_file(public_path('build/manifest.json')) && ! is_file(public_path('hot'))) {
+        $office = current_company()?->isAccountingOffice() ?? false;
+        $client = $this->selectedClient($request);
+        if ($client !== null) {
+            $query->where('accounting_client_id', $client->id);
+        }
+        if (! $office && ! is_file(public_path('build/manifest.json')) && ! is_file(public_path('hot'))) {
             return view('invoices.index', ['invoices' => $query->paginate(15)]);
         }
 
@@ -37,14 +42,33 @@ class InvoiceController extends Controller
         }
         $invoices = $query->paginate(15)->withQueryString();
 
-        return view('workspace.invoices', compact('invoices', 'search'));
+        return view('workspace.invoices', compact('invoices', 'search', 'client', 'office'));
     }
 
-    public function create()
+    private function selectedClient(Request $request): ?\App\Models\AccountingClient
     {
+        if (! $request->query->has('client')) {
+            return null;
+        }
+        $id = $request->query('client');
+        $company = current_company();
+        abort_unless($company?->isAccountingOffice() && (int) $request->user()->company_id === (int) $company->id
+            && is_string($id) && ctype_digit($id), 404);
+
+        return $company->accountingClients()->findOrFail((int) $id);
+    }
+
+    public function create(Request $request)
+    {
+        $office = current_company()?->isAccountingOffice() ?? false;
+        $client = $this->selectedClient($request);
+        if ($office && $client === null) {
+            return redirect()->route('accounting.clients.index')->with('info', 'Διάλεξε πελάτη για το νέο ανέβασμα.');
+        }
         $built = is_file(public_path('build/manifest.json')) || is_file(public_path('hot'));
 
-        return view($built ? 'workspace.upload' : 'invoices.create', [
+        return view($built || $office ? 'workspace.upload' : 'invoices.create', [
+            'client' => $client,
             'usesSyntheticSample' => SoftoneGateway::demo((int) current_company()?->id),
             'sampleAvailable' => DemoInvoiceSample::available(),
             'localScanning' => LocalInvoiceScanner::available() && SoftoneGateway::demo((int) current_company()?->id),
@@ -59,6 +83,15 @@ class InvoiceController extends Controller
         if (! $company && ! $request->user()->is_super_admin) {
             return redirect()->route('dashboard')
                 ->with('error', 'Ο λογαριασμός σας δεν είναι συνδεδεμένος με εταιρεία.');
+        }
+
+        $client = null;
+        if ($company?->isAccountingOffice()) {
+            abort_unless((int) $request->user()->company_id === (int) $company->id, 404);
+            $clientId = $request->validate(['accounting_client_id' => ['required', 'integer', 'min:1']])['accounting_client_id'];
+            $client = $company->accountingClients()->findOrFail($clientId);
+        } else {
+            abort_if($request->filled('accounting_client_id'), 404);
         }
 
         $demo = SoftoneGateway::demo((int) $company?->id);
@@ -145,9 +178,10 @@ class InvoiceController extends Controller
                     $extractedData = $extractor->extract($path, Invoice::FILE_DISK);
                 }
 
-                $invoice = DB::transaction(function () use ($extractedData, $path, $originalFilename, $request) {
+                $invoice = DB::transaction(function () use ($extractedData, $path, $originalFilename, $request, $client) {
                     $invoice = Invoice::create([
                         'user_id' => $request->user()->id,
+                        'accounting_client_id' => $client?->id,
                         'invoice_number' => $extractedData['invoice_number'] ?? null,
                         'invoice_date' => $extractedData['invoice_date'] ?? null,
                         'issuer_name' => $extractedData['issuer']['name'],
@@ -206,7 +240,7 @@ class InvoiceController extends Controller
 
                 // Send WhatsApp notification for processed invoice
                 try {
-                    if (! $demo) {
+                    if (! $demo && $client === null) {
                         $request->user()->notify(new InvoiceProcessed($invoice));
                     }
                 } catch (Exception $e) {
@@ -238,7 +272,7 @@ class InvoiceController extends Controller
                 // WhatsApp notification (live WaSenderAPI feature): only the safe user-facing text,
                 // never the raw exception message (it can contain invoice values).
                 try {
-                    if (! $demo) {
+                    if (! $demo && $client === null) {
                         $request->user()->notify(new InvoiceFailed(
                             $originalFilename,
                             $safe ? $e->getMessage() : 'Σφάλμα κατά την επεξεργασία. Δοκιμάστε ξανά.'
@@ -274,7 +308,7 @@ class InvoiceController extends Controller
             return redirect()->route('invoices.show', $lastInvoice)->with('success', $message);
         }
 
-        return redirect()->route('invoices.index')->with('success', $message);
+        return redirect()->route('invoices.index', $client ? ['client' => $client->id] : [])->with('success', $message);
     }
 
     protected function checkUsageWarning($user, $company): void

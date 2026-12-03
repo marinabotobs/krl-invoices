@@ -2,16 +2,18 @@
 @section('title', 'Τιμολόγια')
 @section('workspace')
     <header class="iai-work-head">
-        <div><span class="iai-eyecap">WORKSPACE / INVOICES</span><h1>Τιμολόγια</h1><p>Αναζήτησε ένα παραστατικό και άνοιξέ το για έλεγχο ή αποστολή στο SoftOne.</p></div>
-        <a class="iai-work-primary" href="{{ route('invoices.create') }}">+ Νέα μεταφόρτωση</a>
+        <div><span class="iai-eyecap">WORKSPACE / INVOICES</span><h1>{{ $client ? 'Παραστατικά: '.$client->name : 'Τιμολόγια' }}</h1><p>Αναζήτησε ένα παραστατικό και άνοιξέ το για έλεγχο ή αποστολή στο SoftOne.</p></div>
+        <a class="iai-work-primary" href="{{ route('invoices.create', $client ? ['client' => $client->id] : []) }}">+ Νέα μεταφόρτωση</a>
     </header>
+    @if($office)<p><a class="iai-work-link" href="{{ route('accounting.clients.index') }}">← Πελάτες γραφείου</a></p>@endif
     <section class="iai-work-panel">
         <div class="iai-list-head">
             <h2>Αρχεία εταιρείας</h2>
             <form method="get" action="{{ route('invoices.index') }}" class="iai-invoice-filter">
+                @if($client)<input type="hidden" name="client" value="{{ $client->id }}">@endif
                 <label class="iai-search"><input type="search" name="q" value="{{ $search }}" maxlength="100" placeholder="Εκδότης ή αριθμός" aria-label="Αναζήτηση τιμολογίων"></label>
                 <button class="iai-work-primary">Αναζήτηση</button>
-                @if($search)<a class="iai-work-link" href="{{ route('invoices.index') }}">Καθαρισμός</a>@endif
+                @if($search)<a class="iai-work-link" href="{{ route('invoices.index', $client ? ['client' => $client->id] : []) }}">Καθαρισμός</a>@endif
             </form>
         </div>
         @if($invoices->count())

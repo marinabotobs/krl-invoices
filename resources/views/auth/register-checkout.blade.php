@@ -44,6 +44,10 @@
                 <div class="text-sm text-gray-600">
                     <strong>{{ __('Εταιρεία:') }}</strong> {{ $registration['company_name'] }}
                 </div>
+                <div class="text-sm text-gray-600">
+                    <strong>{{ __('Τύπος λογαριασμού') }}:</strong>
+                    {{ ($registration['workspace_type'] ?? null) === 'accounting' ? __('Λογιστικό γραφείο') : __('Επιχείρηση') }}
+                </div>
             </div>
         </div>
 

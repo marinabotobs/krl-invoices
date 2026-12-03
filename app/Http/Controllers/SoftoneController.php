@@ -129,6 +129,7 @@ class SoftoneController extends Controller
             ->where('fingerprint', SoftoneInvoice::fingerprint($invoice))->first();
         $blocker = match (true) {
             $history !== null => null,
+            $invoice->accounting_client_id !== null => 'Η αποστολή για πελάτες λογιστικού γραφείου χρειάζεται ξεχωριστή διασύνδεση για κάθε πελάτη.',
             ! $connection?->enabled => 'Ενεργοποιήστε τη σύνδεση στις ρυθμίσεις SoftOne.',
             ! $demo && ! self::endpointVerified($connection, SoftoneGateway::endpoint()) => 'Χρειάζεται επιτυχής έλεγχος σύνδεσης.',
             ! $demo && ! config('softone.writes_enabled') => 'Οι πραγματικές αποστολές δεν έχουν ενεργοποιηθεί στον διακομιστή.',

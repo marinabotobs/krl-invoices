@@ -108,6 +108,13 @@ class InvoiceController extends Controller
                 'code' => 'no_company',
             ], 403);
         }
+        if ($company?->isAccountingOffice()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Για λογιστικά γραφεία, η μεταφόρτωση γίνεται από την καρτέλα του πελάτη.',
+                'code' => 'accounting_client_required',
+            ], 403);
+        }
         $trial = ($company && !$request->user()->is_super_admin) ? $company->governingTrial() : null;
 
         if ($trial) {
