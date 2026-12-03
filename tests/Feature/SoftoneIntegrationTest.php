@@ -32,7 +32,7 @@ class SoftoneIntegrationTest extends TestCase
         return [$company, $user, $invoice, ['confirmed' => '1', 'supplier_id' => 42, 'lines' => [$line->id => ['id' => 71, 'type' => 'service']]]];
     }
 
-    private function setupCompany(User $user, bool $demo = false): void
+    private function setupCompany(User $user, bool $demo = false, array $extra = []): void
     {
         $options = [
             'enabled' => '1', 'app_id' => 2001, 'erp_company' => 1000, 'branch' => 1000,
@@ -42,7 +42,7 @@ class SoftoneIntegrationTest extends TestCase
             $options += ['username' => 'fixture-user', 'password' => 'fixture-secret'];
         }
         $this->actingAs($user)->from('/company/softone')
-            ->put('/company/softone', $options)->assertSessionHas('success');
+            ->put('/company/softone', $extra + $options)->assertSessionHas('success');
     }
 
     public function test_demo_works_and_never_uses_http_or_sends_twice(): void
@@ -77,10 +77,10 @@ class SoftoneIntegrationTest extends TestCase
         [$company, $user, $invoice, $fields] = $this->fixture();
         config(['softone.endpoint' => self::ENDPOINT, 'softone.writes_enabled' => true]);
         $this->fake();
-        $this->setupCompany($user);
+        $this->setupCompany($user, false, ['purchase_form' => 'Fixture Purchases']);
         $stored = SoftoneConnection::where('company_id', $company->id)->firstOrFail();
         $this->assertStringNotContainsString('fixture-secret', $stored->getRawOriginal('credentials'));
-        $this->get('/company/softone')->assertOk()->assertDontSee('fixture-secret');
+        $this->get('/company/softone')->assertOk()->assertSee(self::ENDPOINT)->assertSee('Fixture Purchases')->assertDontSee('fixture-secret');
         $url = route('invoices.softone.send', $invoice);
         $this->post($url, $fields)->assertSessionHas('error');
         Http::assertNothingSent();
@@ -91,6 +91,8 @@ class SoftoneIntegrationTest extends TestCase
         Http::assertSent(fn (Request $r) => $r['service'] === 'setData' && $r['OBJECT'] === 'PURDOC'
             && ! isset($r['KEY']) && $r['data']['PURDOC'][0]['TRDR'] === 42
             && $r['data']['SRVLINES'][0]['MTRL'] === 71 && $r['data']['SRVLINES'][0]['PRICE'] === '50.00');
+        Http::assertSent(fn (Request $r) => $r['service'] === 'calculate' && $r['FORM'] === 'Fixture Purchases');
+        Http::assertSent(fn (Request $r) => $r['service'] === 'setData' && $r['FORM'] === 'Fixture Purchases');
         $this->assertDatabaseHas('softone_transmissions', ['status' => 'sent', 'remote_id' => '988', 'simulated' => false]);
     }
 

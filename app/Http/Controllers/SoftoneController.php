@@ -45,6 +45,7 @@ class SoftoneController extends Controller
             'hasPassword' => ! empty($connection?->credentials['password']),
             'username' => $connection?->credentials['username'] ?? null,
             'hasEndpoint' => SoftoneGateway::endpoint() !== null,
+            'endpoint' => SoftoneGateway::endpoint(),
             'verified' => self::endpointVerified($connection, SoftoneGateway::endpoint()),
             'demo' => SoftoneGateway::demo($company),
             'writes' => config('softone.writes_enabled'),
@@ -62,6 +63,7 @@ class SoftoneController extends Controller
         // Keep secrets out of flashed input, even when validation fails.
         $data = $request->validate([
             'enabled' => 'required|boolean',
+            'endpoint' => 'prohibited',
             'username' => ($demo ? 'nullable' : 'required').'|string|max:150',
             'password' => ($demo || ! empty($connection?->credentials['password']) ? 'nullable' : 'required').'|string|max:250',
             'app_id' => 'required|integer|min:1|max:2147483647',
@@ -70,6 +72,7 @@ class SoftoneController extends Controller
             'module' => 'required|integer|min:0|max:2147483647',
             'ref_id' => 'required|integer|min:0|max:2147483647',
             'series' => 'required|integer|min:1|max:2147483647',
+            'purchase_form' => ['nullable', 'string', 'max:100', 'regex:/\A[\p{L}\p{N} _.-]+\z/uD'],
             'warehouse' => 'nullable|integer|min:1|max:2147483647',
             'currency_id' => 'required|integer|min:1|max:2147483647',
         ]);
@@ -178,6 +181,10 @@ class SoftoneController extends Controller
         }
         $fingerprint = SoftoneInvoice::fingerprint($invoice);
         $payload = SoftoneInvoice::payload($invoice, $connection->options, $mapping);
+        $purchaseObject = ['OBJECT' => 'PURDOC'];
+        if (! empty($connection->options['purchase_form'])) {
+            $purchaseObject['FORM'] = $connection->options['purchase_form'];
+        }
 
         $base = [];
         if (! $demo) {
@@ -193,9 +200,9 @@ class SoftoneController extends Controller
                     return back()->with('error', 'Το ΑΦΜ του προμηθευτή στο SoftOne δεν συμφωνεί με το τιμολόγιο.');
                 }
                 $calculated = $gateway->request($endpoint, $base + [
-                    'service' => 'calculate', 'OBJECT' => 'PURDOC',
+                    'service' => 'calculate',
                     'LOCATEINFO' => 'PURDOC:NETAMNT,VATAMNT,SUMAMNT', 'data' => $payload,
-                ]);
+                ] + $purchaseObject);
                 $totals = $calculated['data']['PURDOC'][0] ?? [];
                 foreach (['NETAMNT' => $invoice->subtotal, 'VATAMNT' => $invoice->vat_total, 'SUMAMNT' => $invoice->grand_total] as $key => $value) {
                     if (! $calculated['success'] || ! is_numeric($totals[$key] ?? null) ||
@@ -229,8 +236,8 @@ class SoftoneController extends Controller
         }
         try {
             $result = $gateway->request($endpoint, $base + [
-                'service' => 'setData', 'OBJECT' => 'PURDOC', 'data' => $payload,
-            ]);
+                'service' => 'setData', 'data' => $payload,
+            ] + $purchaseObject);
             $id = $result['id'] ?? null;
             if (! $result['success'] || ! (is_int($id) || is_string($id)) || ! preg_match('/^[1-9][0-9]{0,20}$/D', (string) $id)) {
                 throw new RuntimeException('softone_write_unconfirmed');
