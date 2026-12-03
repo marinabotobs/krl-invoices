@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'sample_cta' => 'Try the demo',
+    'sample_label' => 'Interactive invoice sample',
+    'sample_lead' => 'See how an invoice becomes structured data. This sample is synthetic, and no files are sent.',
     'title' => 'Automated invoice data entry with AI | InvoiceAI',
     'description' => 'Upload PDF, JPG or PNG invoices and get structured data (issuer, VAT number, line items, VAT, totals) extracted by AI, through a web app and a REST API. By OBS Technologies.',
     'nav_dashboard' => 'Dashboard',
@@ -32,8 +35,8 @@ return [
     'int_3' => 'Need the integration built? OBS Technologies takes on such projects on a quotation basis:',
     // ERP connectors: paid add-on set up by OBS on request; never part of a subscription plan.
     'addon_tag' => 'Add-on · OBS Technologies',
-    'addon_title' => 'Ready-made connectors for Soft1, Pylon, Galaxy, Prosvasis Go and Epsilon Smart are available as an add-on — talk to us',
-    'addon_text' => 'Set up by OBS Technologies on request, charged separately under a separate agreement. They are not included in the subscription plans.',
+    'addon_title' => 'Connect InvoiceAI to your ERP',
+    'addon_text' => 'OBS Technologies can build the integration on request, quoted and charged separately. They are not included in the subscription plans.',
     'addon_cta' => 'Talk to us',
     'feat_title' => 'Features',
     'feat_sub' => 'What the service includes today',
@@ -72,7 +75,7 @@ return [
     'faqs' => [
         ['Which file formats are supported?', 'PDF, JPG and PNG, up to 10 MB per file. Digital PDFs, scans and photos all work; file quality affects the result.'],
         ['How accurate is the extraction?', 'It depends on the quality and layout of the document. No specific accuracy rate is promised: always check the results, or have your accountant check them, before you use them.'],
-        ['Does it connect to my ERP?', 'Through the REST API, which returns the data as JSON. Ready-made connectors for Soft1, Pylon, Galaxy, Prosvasis Go and Epsilon Smart are available as an add-on: OBS Technologies sets them up on request and charges for them separately. They are not included in the subscription plans.'],
+        ['Does it connect to my ERP?', 'The REST API returns structured JSON. OBS Technologies can quote and build a custom integration for your ERP. Custom integrations are not included in subscription plans.'],
         ['Where are my files processed?', 'Files and data are hosted on a server in Germany. For extraction the content is sent to Anthropic (USA). Details in the Privacy Policy.'],
         ['Can I delete my data?', 'Yes. Each invoice can be deleted together with its file from the invoice list. For full deletion of your company’s data, email :email.'],
         ['How does billing work?', 'Monthly subscription through Stripe. Cancel from the “Billing & usage” page; access continues until the end of the paid period.'],

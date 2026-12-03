@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\SubscriptionRegistrationController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\InvoiceWorkspaceController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Webhooks\StripeWebhookController;
 use App\Http\Controllers\WhatsAppSettingsController;
@@ -17,6 +18,8 @@ use Illuminate\Support\Facades\Route;
 // Each English route is the Greek route name + ".en" (see lroute() in app/helpers.php).
 Route::view('/', 'welcome')->name('home')->defaults('locale', 'el');
 Route::view('/en', 'welcome')->name('home.en')->defaults('locale', 'en');
+Route::view('/demo', 'demo')->name('demo')->defaults('locale', 'el');
+Route::view('/en/demo', 'demo')->name('demo.en')->defaults('locale', 'en');
 
 foreach (['terms', 'privacy', 'cookies', 'contact'] as $page) {
     Route::view('/'.$page, 'legal.'.$page)->name('legal.'.$page)->defaults('locale', 'el');
@@ -34,9 +37,7 @@ Route::get('/lang/{locale}', function (string $locale) {
     return redirect()->back(fallback: $locale === 'en' ? route('home.en') : route('home'));
 })->name('locale.switch');
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('/dashboard', InvoiceWorkspaceController::class)->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

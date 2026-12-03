@@ -6,8 +6,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @include('partials.seo-head', ['title' => __('landing.title'), 'description' => __('landing.description')])
     @include('partials.site-assets')
+    @include('partials.invoiceai-assets')
 </head>
-<body class="obs-site">
+<body class="obs-site invoiceai-v2">
     @php
         $legal = config('legal.company');
         $vatMode = config('legal.pricing.vat_mode');
@@ -34,24 +35,14 @@
                         @endforeach
                     </ul>
                     <div class="cta-row">
-                        <a href="#pricing" class="btn btn-ai btn-lg">{{ __('landing.cta_plans') }} <span class="arr" aria-hidden="true">→</span></a>
-                        <a href="#how-it-works" class="btn btn-ghost btn-lg">{{ __('landing.cta_how') }}</a>
+                        <a href="{{ lroute('demo') }}" class="btn btn-ai btn-lg">{{ __('landing.sample_cta') }} <span class="arr" aria-hidden="true">→</span></a>
+                        <a href="#pricing" class="btn btn-ghost btn-lg">{{ __('landing.cta_plans') }}</a>
                     </div>
                 </div>
 
-                <aside class="buybox" aria-label="{{ __('landing.how_title') }}">
-                    <div class="compat-note">
-                        <span class="ci">@include('partials.obs-icon', ['name' => 'doc'])</span>
-                        <div><b>InvoiceAI</b><small>{{ __('landing.chip_api') }}</small></div>
-                    </div>
-                    <ol class="iai-flow">
-                        <li><span class="iai-flow__ico">@include('partials.obs-icon', ['name' => 'upload'])</span><div><b>{{ __('landing.step1_t') }}</b><small>{{ __('landing.chip_formats') }}</small></div></li>
-                        <li><span class="iai-flow__ico iai-flow__ico--ai">@include('partials.obs-icon', ['name' => 'cpu'])</span><div><b>{{ __('landing.step2_t') }}</b><small>{{ __('landing.f1_d') }}</small></div></li>
-                        <li><span class="iai-flow__ico">@include('partials.obs-icon', ['name' => 'db'])</span><div><b>{{ __('landing.step3_t') }}</b><small>{{ __('landing.chip_api') }}</small></div></li>
-                    </ol>
-                    <div class="iai-formats">
-                        <span class="iai-formats__lbl">{{ __('landing.formats') }}</span>
-                        <span class="fmt">PDF</span><span class="fmt">JPG</span><span class="fmt">PNG</span>
+                <aside class="invoiceai-visual" aria-label="{{ __('landing.sample_label') }}">
+                    <div data-invoiceai-demo data-locale="{{ app()->getLocale() }}">
+                        <a class="btn btn-ghost" href="{{ lroute('demo') }}">{{ __('landing.sample_cta') }}</a>
                     </div>
                 </aside>
             </div>

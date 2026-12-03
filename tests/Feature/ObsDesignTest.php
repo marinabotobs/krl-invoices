@@ -16,9 +16,9 @@ class ObsDesignTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const ADDON_EL = 'Έτοιμοι connectors για Soft1, Pylon, Galaxy, Prosvasis Go και Epsilon Smart διατίθενται ως add-on — μιλήστε μαζί μας';
+    private const ADDON_EL = 'Διασύνδεση του InvoiceAI με το ERP σας';
 
-    private const ADDON_EN = 'Ready-made connectors for Soft1, Pylon, Galaxy, Prosvasis Go and Epsilon Smart are available as an add-on — talk to us';
+    private const ADDON_EN = 'Connect InvoiceAI to your ERP';
 
     public function test_greek_home_offers_erp_connectors_as_a_paid_add_on_with_cta(): void
     {

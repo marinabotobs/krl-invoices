@@ -26,7 +26,9 @@ class InvoiceController extends Controller
 
     public function create()
     {
-        return view('invoices.create');
+        $built = is_file(public_path('build/manifest.json')) || is_file(public_path('hot'));
+
+        return view($built ? 'workspace.upload' : 'invoices.create');
     }
 
     public function store(Request $request, ClaudeInvoiceExtractor $extractor)
@@ -235,7 +237,9 @@ class InvoiceController extends Controller
     public function show(Request $request, Invoice $invoice)
     {
         $invoice->load(['lineItems', 'discounts', 'otherCharges']);
-        return view('invoices.show', compact('invoice'));
+        $built = is_file(public_path('build/manifest.json')) || is_file(public_path('hot'));
+
+        return view($built ? 'workspace.review' : 'invoices.show', compact('invoice'));
     }
 
     public function destroy(Request $request, Invoice $invoice)
