@@ -1,0 +1,52 @@
+.iai-pdf-review{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(16px,3vw,32px);align-items:start;margin-top:1.25rem}
+.iai-pdf-review [hidden]{display:none!important}
+.iai-pdf-viewer{min-width:0;background:#f1f6fa;border:1px solid #d6e2eb;border-radius:14px;padding:12px}
+.iai-pdf-viewer-bar,.iai-pdf-nav,.iai-pdf-actions,.iai-pdf-flags{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.iai-pdf-viewer-bar{justify-content:space-between}
+.iai-pdf-nav{justify-content:center;margin:10px 0}
+.iai-pdf-nav input{width:5ch;min-width:3.3rem;min-height:44px;padding:.3rem;border:1px solid #97aabd;border-radius:6px;color:#0b1c2e;background:#fff}
+.iai-pdf-page{display:block;width:100%;height:auto;margin:8px auto 0;background:#fff;border:1px solid #d6e2eb;border-radius:6px}
+.iai-pdf-controls{min-width:0;gap:10px}
+.iai-pdf-controls h3,.iai-pdf-controls p{margin:0}
+.iai-pdf-controls small{display:block;font-weight:400}
+.iai-pdf-group-list{display:grid;gap:6px;max-height:17rem;overflow:auto;padding:2px 6px 2px 2px}
+.iai-pdf-group-list button{display:flex;justify-content:space-between;text-align:left;gap:8px}
+.iai-pdf-group-list button[aria-current=true]{border-color:#1571b8;background:#e8f4ff}
+.iai-pdf-warning{padding:10px 12px;border-radius:10px;background:#fff6e2;color:#62420a}
+.iai-pdf-review .iai-work-secondary,.iai-pdf-review .iai-work-primary{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.iai-pdf-review .iai-pdf-confirm{display:flex;align-items:center;gap:10px}
+.iai-pdf-review .iai-pdf-confirm input{flex:none;width:1.15rem;height:1.15rem}
+.iai-pdf-flags{margin-top:8px}
+.iai-pdf-review textarea{width:100%;box-sizing:border-box}
+.iai-pdf-mobile-jump{display:none}
+@media(max-width:760px){.iai-pdf-mobile-jump{display:inline-block}.iai-pdf-review{grid-template-columns:minmax(0,1fr)}.iai-pdf-group-list{max-height:12rem}}
+.iai-pdf-strip{display:flex;gap:6px;max-width:100%;overflow:auto;padding:3px 2px 6px}
+.iai-pdf-strip button{appearance:none;min-width:42px;min-height:44px;background:white;color:#0b1c2e;border-radius:8px;border:1px solid #c2d3e2;font:inherit;cursor:pointer}
+.iai-pdf-strip button.is-start{box-shadow:inset 0 -3px #1571b8}
+.iai-pdf-strip button.needs-review{border-color:#b67613}
+.iai-pdf-strip button[aria-current=page]{background:#e8f4ff;border:2px solid #1571b8}
+.iai-pdf-actions{justify-content:center;margin:.3rem 0 .6rem}
+.iai-pdf-controls details summary{cursor:pointer}
+.iai-pdf-controls [data-pdf-reset]{justify-self:start}
+.iai-pdf-page-picker{margin-top:12px;padding-top:10px;border-top:1px solid #d6e2eb}
+.iai-pdf-page-picker h3{margin:0 0 5px;font-size:1rem}
+.iai-pdf-page-picker h3 span{color:#4d6277;font-weight:500}
+.iai-pdf-preview-label{margin:.5rem 0 0;color:#163a55;font-size:.95rem;font-weight:650}
+.iai-pdf-viewer{scroll-margin-top:1.5rem}
+.iai-pdf-scroll-hint{margin:.25rem 0 .45rem;font-size:.88rem;color:#4d6277}
+.iai-pdf-document-scroll{max-height:min(67vh,760px);overflow-y:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable;background:#e6edf3;border:1px solid #d6e2eb;border-radius:10px;padding:8px;overflow-anchor:none}
+.iai-pdf-document-scroll:focus-visible{outline:2px solid #1571b8;outline-offset:3px}
+.iai-pdf-sheet{margin:0 0 12px}
+.iai-pdf-sheet:last-child{margin-bottom:0}
+.iai-pdf-sheet figcaption{font-size:.875rem;color:#304c62;padding:4px 2px}
+.iai-pdf-sheet-paper{aspect-ratio:595/842;background:white;border:1px solid #d6e2eb;border-radius:7px;overflow:hidden}
+.iai-pdf-sheet-paper img{display:block;width:100%;height:100%;object-fit:contain}
+.iai-pdf-sheet-paper p{padding:1rem}
+@media(max-width:760px){.iai-pdf-document-scroll{max-height:62svh}}
+.iai-pdf-analysis fieldset{margin:0;padding:12px;border:1px solid #d6e2eb;border-radius:12px;min-width:0}
+.iai-pdf-analysis legend{font-weight:700}
+.iai-pdf-analysis ol{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.iai-pdf-analysis li{border:1px solid #d6e2eb;border-radius:8px;padding:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.iai-pdf-analysis li label{display:flex;align-items:center;gap:10px}
+.iai-pdf-analysis li input[type=checkbox]{width:1.15rem;height:1.15rem;flex:none}
+.iai-pdf-analysis li small{display:block;color:#4d6277;font-weight:400}

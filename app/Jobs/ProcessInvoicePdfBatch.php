@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Models\InvoicePdfBatch;
+use App\Models\{InvoicePdfBatch,InvoicePdfBatchImport};
 use App\Services\PdfInvoiceBatchProcessor;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -42,6 +42,10 @@ class ProcessInvoicePdfBatch implements ShouldQueue
 
     public function failed(?Throwable $error): void
     {
-        InvoicePdfBatch::whereKey($this->batchId)->whereIn('state', ['scanning','splitting'])->update(['state' => 'failed']);
+        InvoicePdfBatch::whereKey($this->batchId)->whereIn('state', ['queued','scanning','split_queued','splitting'])->update(['state' => 'failed']);
+        if ($this->split && \Illuminate\Support\Facades\Schema::hasTable('invoice_pdf_batch_imports')) {
+            InvoicePdfBatchImport::where('batch_id',$this->batchId)->where('state','queued')
+                ->update(['state'=>'failed','reason'=>'split']);
+        }
     }
 }

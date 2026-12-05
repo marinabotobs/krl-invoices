@@ -15,16 +15,33 @@ final class PdfInvoiceBoundaries
             && preg_match('/[0-9]/', $m[1])) {
             $number = $m[1];
         }
+        $invoiceHeader = preg_match('/\bΤΙΜΟΛΟΓΙΟ\h+ΠΑΡΟΧΗΣ\h+ΥΠΗΡΕΣΙΩΝ\b/u', $head) === 1;
+        $agreement = preg_match('/^\h*(?:ΙΔΙΩΤΙΚΟ\h+ΣΥΜΦΩΝΗΤΙΚΟ|ΠΡΟΣΥΜΦΩΝΟ|PRIVATE\h+AGREEMENT)\b/mu', $head) === 1;
+        if ($number === null && $invoiceHeader
+            && preg_match('/(?:ΤΙΜΟΛΟΓΙΟ\h+ΠΑΡΟΧΗΣ\h+ΥΠΗΡΕΣΙΩΝ|ΑΡΙΘΜΟΣ)\h+(ΤΠΥ[A-ZΑ-Ω0-9.-]*\h*\d+[A-ZΑ-Ω0-9.-]*)\b/u', $head, $m)) {
+            $number = preg_replace('/\h+/u', '', $m[1]);
+        }
         $issuer = preg_match('/(?:ΑΦΜ\h+ΕΚΔΟΤΗ|ISSUER\h+(?:VAT|TAX)\h*(?:ID)?|SUPPLIER\h+VAT)\h*[:.-]?\h*(?:EL|GR)?\h*([0-9]{9})\b/u', $head, $m)
             ? $m[1] : null;
+        if ($issuer === null && $invoiceHeader
+            && preg_match('/Α\.?Φ\.?Μ\.?\s*[:.]?\s*(?:EL|GR)?\s*([0-9]{9})\b/u', $head, $m)) {
+            $issuer = $m[1];
+        }
         $page = $total = null;
-        if (preg_match('/(?:ΣΕΛΙΔΑ|ΣΕΛ\.|PAGE)\h*([1-9][0-9]{0,2})\h*(?:\/|ΑΠΟ|OF)\h*([1-9][0-9]{0,2})\b/u', $upper, $m)
+        if (preg_match('/(?:ΣΕΛΙΔΑ|ΣΕΛ\.|PAGE)\h*:?\h*([1-9][0-9]{0,2})\h*(?:\/|ΑΠΟ|OF)\h*([1-9][0-9]{0,2})\b/u', $upper, $m)
             && (int) $m[1] <= (int) $m[2]) {
             $page = (int) $m[1];
             $total = (int) $m[2];
         }
 
-        return compact('number', 'issuer', 'page', 'total');
+        $firstPage = $invoiceHeader && $issuer !== null && $page === null
+            && preg_match('/\bΣΕΛΙΔΑ\h*:?\h*1\h*$/mu', $upper) === 1;
+        $strongStart = $agreement || $firstPage || ($invoiceHeader && $number !== null);
+
+        $kind = $agreement ? 'agreement' : (($invoiceHeader || $number !== null
+            || preg_match('/^\h*(?:ΠΙΣΤΩΤΙΚΟ\h+ΤΙΜΟΛΟΓΙΟ|COMMERCIAL\h+INVOICE|TAX\h+INVOICE)\b/mu',$head)) ? 'invoice' : 'unknown');
+
+        return compact('number', 'issuer', 'page', 'total', 'strongStart', 'kind');
     }
 
     /** @param list<array> $pages */
@@ -46,7 +63,9 @@ final class PdfInvoiceBoundaries
             $sequence = $continued && $previous['page'] !== null && $current['page'] === $previous['page'] + 1
                 && $previous['total'] === $current['total'];
             $conflict = $continued && ($changed || $differentIssuer);
-            if ($current['page'] === 1 || (!$continued && ($changed || ($differentIssuer && $current['number'] !== null)))) {
+            $freshHeader = !$continued && ($current['strongStart'] ?? false)
+                && ($current['number'] === null || $identity['number'] !== $current['number'] || $differentIssuer);
+            if ($current['page'] === 1 || $freshHeader || (!$continued && ($changed || ($differentIssuer && $current['number'] !== null)))) {
                 $ranges[] = [$start, $position - 1];
                 $start = $position;
                 $identity = $current;

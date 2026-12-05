@@ -50,4 +50,61 @@ class InvoicePdfBatchTest extends TestCase
             rmdir($binDir);
         }
     }
+
+    public function test_review_preview_is_private_and_does_not_confirm_the_batch(): void
+    {
+        $binDir = '/opt/homebrew/bin';
+        foreach (['pdftoppm', 'pdfinfo', 'pdftotext', 'pdfseparate', 'pdfunite'] as $name) {
+            if (! is_executable($binDir.'/'.$name)) {
+                $binDir = '/usr/bin';
+                break;
+            }
+        }
+        foreach (['pdftoppm', 'pdfinfo', 'pdftotext', 'pdfseparate', 'pdfunite'] as $name) {
+            if (! is_executable($binDir.'/'.$name)) {
+                $this->markTestSkipped('Poppler is needed to verify the real page preview.');
+            }
+        }
+        $office = Company::create(['name' => 'Fixture Office', 'email' => 'page-preview@example.test', 'workspace_type' => 'accounting']);
+        $client = $office->accountingClients()->create(['name' => 'Fixture client']);
+        $other = $office->accountingClients()->create(['name' => 'Other client']);
+        $owner = User::factory()->create(['company_id' => $office->id, 'role' => 'owner']);
+        $member = User::factory()->create(['company_id' => $office->id, 'role' => 'member']);
+        Storage::fake('local');
+        Queue::fake();
+        config(['invoice-pdf-batches.enabled' => true, 'invoice-pdf-batches.bin_dir' => $binDir, 'softone.demo_company_id' => $office->id]);
+        $batch = InvoicePdfBatch::create(['company_id' => $office->id, 'accounting_client_id' => $client->id,
+            'state' => 'review', 'pages' => 1, 'ranges' => [[1, 1]], 'review_pages' => []]);
+        $objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R >>', "<< /Length 0 >>\nstream\nendstream"];
+        $pdf = "%PDF-1.4\n";
+        $offsets = [];
+        foreach ($objs as $index => $object) {
+            $offsets[] = strlen($pdf);
+            $pdf .= ($index + 1)." 0 obj\n".$object."\nendobj\n";
+        }
+        $xref = strlen($pdf);
+        $pdf .= "xref\n0 5\n0000000000 65535 f \n";
+        foreach ($offsets as $offset) {
+            $pdf .= sprintf("%010d 00000 n \n", $offset);
+        }
+        $pdf .= "trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n".$xref."\n%%EOF\n";
+        Storage::disk('local')->put($batch->directory().'/source.pdf', $pdf);
+
+        $url = route('accounting.clients.pdf-batches.preview-page', [$client->id, $batch->id, 1]);
+        $this->actingAs($member)->get($url)->assertForbidden();
+        $this->actingAs($owner)->get(route('accounting.clients.pdf-batches.preview-page', [$other->id, $batch->id, 1]))->assertNotFound();
+        $this->get(route('accounting.clients.pdf-batches.preview-page', [$client->id, $batch->id, 2]))->assertNotFound();
+        $response = $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        $this->assertStringStartsWith("\x89PNG", $response->getContent());
+
+        $this->get(route('accounting.clients.pdf-batches.show', [$client->id, $batch->id]))
+            ->assertOk()->assertSee('Επιβεβαίωση και διαχωρισμός')->assertSee('data-pdf-review', false);
+        $this->post(route('accounting.clients.pdf-batches.confirm', [$client->id, $batch->id]), ['ranges' => '1'])
+            ->assertSessionHasErrors('confirm_ranges');
+        $this->assertSame('review', $batch->fresh()->state);
+        Storage::disk('local')->assertMissing($batch->directory().'/output/1.pdf');
+        Queue::assertNothingPushed();
+    }
 }

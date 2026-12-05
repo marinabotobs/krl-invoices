@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Jobs\ProcessInvoicePdfBatch;
+use App\Jobs\{AnalyseInvoicePdfPart,DispatchInvoicePdfBatchAnalyses,ProcessInvoicePdfBatch};
 use App\Models\AccountingClient;
 use App\Models\Company;
-use App\Models\InvoicePdfBatch;
+use App\Models\{InvoicePdfBatch,InvoicePdfBatchImport};
 use App\Services\PdfInvoiceBatchProcessor;
 use App\Services\PdfInvoiceBoundaries;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\{Bus,DB};
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -83,11 +83,18 @@ final class InvoicePdfBatchController
         return redirect()->route('accounting.clients.pdf-batches.show', [$selected->id, $batch->id]);
     }
 
-    public function show(Request $request, string $client, string $batch)
+    public function show(Request $request, string $client, string $batch, PdfInvoiceBatchProcessor $processor)
     {
         $selected = $this->client($request, $client);
+        $record = $this->batch($selected, $batch);
+
         return response()->view('workspace.pdf-batch', [
-            'client' => $selected, 'batch' => $this->batch($selected, $batch), 'batches' => [],
+            'client' => $selected, 'batch' => $record, 'batches' => [],
+            'suggestion' => $processor->improveWeakTextProposal($record),
+            'imports' => $record->state === 'ready'
+                ? InvoicePdfBatchImport::where('batch_id',$record->id)->get()->keyBy('part') : collect(),
+            'importKinds' => $processor->importKinds($record),
+
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -95,32 +102,103 @@ final class InvoicePdfBatchController
     {
         $batch = $this->batch($this->client($request, $client), $batch);
 
-        return response()->json(['state' => $batch->state, 'pages' => $batch->pages, 'processed' => $batch->processed_pages])
+        return response()->json(['state' => $batch->state, 'pages' => $batch->pages, 'processed' => $batch->processed_pages,
+            'analysisPending' => $batch->state === 'ready' && InvoicePdfBatchImport::where('batch_id',$batch->id)
+                ->whereIn('state',['queued','scanning'])->exists()])
             ->header('Cache-Control', 'private, no-store');
     }
 
-    public function confirm(Request $request, string $client, string $batch)
+    public function previewPage(Request $request, string $client, string $batch, string $page, PdfInvoiceBatchProcessor $processor)
+    {
+        $batch = $this->batch($this->client($request, $client), $batch);
+        $page = (int) $page;
+        abort_unless($batch->state === 'review' && $page >= 1 && $page <= $batch->pages
+            && $processor::canPreviewPage(), 404);
+
+        try {
+            $png = $processor->previewPage($batch, $page);
+        } catch (Throwable) {
+            abort(422, 'Η σελίδα δεν μπορεί να εμφανιστεί. Άνοιξε το πρωτότυπο PDF.');
+        }
+        abort_unless(str_starts_with($png, "\x89PNG\r\n\x1a\n") && strlen($png) < 8 * 1024 * 1024, 422);
+
+        return response($png, 200, [
+            'Content-Type' => 'image/png',
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function confirm(Request $request, string $client, string $batch, PdfInvoiceBatchProcessor $processor)
     {
         $selected = $this->client($request, $client);
         $batch = $this->batch($selected, $batch);
         abort_unless($batch->state === 'review', 409);
-        $fields = $request->validate(['ranges' => 'required|string|max:2000', 'confirm_ranges' => 'accepted']);
+        $fields = $request->validate(['ranges' => 'required|string|max:2000', 'confirm_ranges' => 'accepted', 'analyse_after_split' => 'sometimes|accepted']);
         $ranges = PdfInvoiceBoundaries::parseRanges($fields['ranges'], $batch->pages);
         if ($ranges === null) {
             return back()->withInput()->withErrors(['ranges' => 'Κάλυψε όλες τις σελίδες μία φορά, με τη σειρά. Π.χ. 1–3, 4, 5–6.']);
         }
 
-        DB::transaction(function () use ($selected, $batch, $ranges): void {
+        $automaticParts = [];
+        if (isset($fields['analyse_after_split'])) {
+            abort_unless(app(\App\Services\LocalInvoiceScanner::class)->available(),409);
+            foreach ($processor->classifyRanges($batch,$ranges) as $index => $kind) {
+                if ($kind === 'invoice' && $ranges[$index][1]-$ranges[$index][0]+1 <= 8) $automaticParts[] = $index+1;
+            }
+        }
+
+        DB::transaction(function () use ($selected, $batch, $ranges, $automaticParts, $request): void {
             Company::whereKey($selected->company_id)->lockForUpdate()->firstOrFail();
             abort_if(InvoicePdfBatch::where('company_id', $selected->company_id)
                 ->whereIn('state', ['queued','scanning','split_queued','splitting'])->exists(), 409);
             abort_unless(InvoicePdfBatch::whereKey($batch->id)->where('state', 'review')->update([
                 'ranges' => json_encode($ranges, JSON_THROW_ON_ERROR), 'state' => 'split_queued',
             ]) === 1, 409);
-            ProcessInvoicePdfBatch::dispatch($batch->id, true);
+            if ($automaticParts === []) {
+                ProcessInvoicePdfBatch::dispatch($batch->id, true);
+            } else {
+                foreach ($automaticParts as $part) {
+                    InvoicePdfBatchImport::create(['batch_id'=>$batch->id,'part'=>$part,
+                        'requested_by'=>$request->user()->id,'state'=>'queued','known_invoice'=>true]);
+                }
+                Bus::chain([new ProcessInvoicePdfBatch($batch->id,true), new DispatchInvoicePdfBatchAnalyses($batch->id)])
+                    ->onConnection('invoice_pdf_batches')->onQueue('invoice-pdf-batches')->dispatch();
+            }
         });
 
         return redirect()->route('accounting.clients.pdf-batches.show', [$selected->id, $batch->id]);
+    }
+
+    public function analyse(Request $request, string $client, string $batch, PdfInvoiceBatchProcessor $processor)
+    {
+        $selected = $this->client($request,$client);
+        $record = $this->batch($selected,$batch);
+        abort_unless($record->state === 'ready' && app(\App\Services\LocalInvoiceScanner::class)->available(),409);
+        $fields = $request->validate(['parts'=>'required|array|min:1|max:200','parts.*'=>'required|integer|min:1|max:200|distinct']);
+        $parts = array_map('intval',$fields['parts']);
+        $kinds = $processor->importKinds($record);
+        $disk = Storage::disk('local');
+        foreach ($parts as $part) {
+            $range = $record->ranges[$part-1] ?? null;
+            $kind = $kinds[$part-1] ?? 'unknown';
+            $source = $record->directory().'/output/'.$part.'.pdf';
+            if (!$range || $kind === 'agreement' || $range[1]-$range[0]+1>8 || !$disk->exists($source)
+                || $disk->size($source)>10*1024*1024) {
+                return back()->withErrors(['parts'=>'Κάποιο επιλεγμένο αρχείο δεν είναι κατάλληλο για ανάλυση τιμολογίου.']);
+            }
+        }
+        DB::transaction(function () use ($record,$selected,$parts,$kinds,$request): void {
+            Company::whereKey($selected->company_id)->lockForUpdate()->firstOrFail();
+            abort_unless(InvoicePdfBatch::whereKey($record->id)->where('state','ready')->lockForUpdate()->first(),409);
+            foreach ($parts as $part) {
+                $entry = InvoicePdfBatchImport::firstOrCreate(['batch_id'=>$record->id,'part'=>$part],[
+                    'requested_by'=>$request->user()->id,'state'=>'queued','known_invoice'=>($kinds[$part-1]??null)==='invoice',
+                ]);
+                if ($entry->wasRecentlyCreated) AnalyseInvoicePdfPart::dispatch($entry->id)->beforeCommit();
+            }
+        });
+        return redirect()->route('accounting.clients.pdf-batches.show',[$selected->id,$record->id]);
     }
 
     public function download(Request $request, string $client, string $batch, ?string $part = null)
@@ -146,7 +224,11 @@ final class InvoicePdfBatchController
         $selected = $this->client($request, $client);
         $request->validate(['delete_pdf_batch' => 'accepted']);
         $model = $this->batch($selected, $batch);
-        $removed = InvoicePdfBatch::whereKey($model->id)->whereIn('state', ['review','ready','failed'])->delete();
+        $removed = DB::transaction(function () use ($selected,$model) {
+            Company::whereKey($selected->company_id)->lockForUpdate()->firstOrFail();
+            abort_if(InvoicePdfBatchImport::where('batch_id',$model->id)->whereIn('state',['queued','scanning'])->exists(),409);
+            return InvoicePdfBatch::whereKey($model->id)->whereIn('state', ['review','ready','failed'])->delete();
+        });
         abort_unless($removed === 1, 409);
         Storage::disk('local')->deleteDirectory($model->directory());
 

@@ -29,6 +29,60 @@ final class PdfInvoiceBatchProcessor
         return rtrim((string) config('invoice-pdf-batches.bin_dir'), '/').'/'.$name;
     }
 
+    public static function canPreviewPage(): bool
+    {
+        return is_executable(self::binary('pdftoppm'));
+    }
+
+    public function previewPage(InvoicePdfBatch $batch, int $page): string
+    {
+        $original = Storage::disk('local')->path($batch->directory().'/source.pdf');
+
+        return $this->run(['pdftoppm', '-f', (string) $page, '-l', (string) $page,
+            '-scale-to', '1400', '-singlefile', '-png', $original], 12);
+    }
+
+    public function improveWeakTextProposal(InvoicePdfBatch $batch): ?array
+    {
+        if ($batch->state !== 'review' || count($batch->ranges ?? []) !== 1
+            || $batch->pages < 2 || count($batch->review_pages ?? []) !== $batch->pages - 1) {
+            return null;
+        }
+        try {
+            $original = Storage::disk('local')->path($batch->directory().'/source.pdf');
+            $pages = explode("\f", $this->run(['pdftotext', '-layout', '-enc', 'UTF-8', $original, '-'], 5));
+            if (count($pages) < $batch->pages) return null;
+            $proposal = PdfInvoiceBoundaries::propose(array_map(PdfInvoiceBoundaries::markers(...), array_slice($pages, 0, $batch->pages)));
+
+            return count($proposal['ranges']) > 1 ? $proposal : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    public function importKinds(InvoicePdfBatch $batch): array
+    {
+        return $batch->state === 'ready' ? $this->classifyRanges($batch,$batch->ranges ?? []) : [];
+    }
+
+    public function classifyRanges(InvoicePdfBatch $batch, array $ranges): array
+    {
+        try {
+            $source = Storage::disk('local')->path($batch->directory().'/source.pdf');
+            $pages = explode("\f", $this->run(['pdftotext','-layout','-enc','UTF-8',$source,'-'],5));
+            $kinds = array_map(fn ($page) => PdfInvoiceBoundaries::markers($page)['kind'], $pages);
+
+            return array_map(function ($range) use ($kinds) {
+                [$first,$last] = $range;
+                $inside = array_slice($kinds,$first-1,$last-$first+1);
+                // Don't auto-import any group with a recognizable agreement anywhere in it.
+                return in_array('agreement',$inside,true) ? 'agreement' : ($inside[0] ?? 'unknown');
+            }, $ranges);
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
     public function detect(InvoicePdfBatch $batch): void
     {
         $disk = Storage::disk('local');

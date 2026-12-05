@@ -30,6 +30,21 @@ class PdfInvoiceBoundariesTest extends TestCase
         $this->assertSame([2,3], $result['review']);
     }
 
+    public function test_mixed_greek_packet_keeps_the_agreement_and_splits_distinct_invoice_headers(): void
+    {
+        $inputs = [
+            "ΑΦΜ EL000000012\nΤιμολόγιο Παροχής Υπηρεσιών ΤΠΥS000078",
+            "Τιμολόγιο Παροχής Υπηρεσιών\nΑ.Φ.Μ. : 000000024\nΣελίδα 1",
+            "Ιδιωτικό Συμφωνητικό Παροχής Υπηρεσιών\nΣελίδα: 1/2",
+            "Συνέχεια συμφωνητικού\nΣελίδα: 2/2",
+            "ΤΙΜΟΛΟΓΙΟ ΠΑΡΟΧΗΣ ΥΠΗΡΕΣΙΩΝ\nΑριθμός ΤΠΥ 999",
+            "Τιμολόγιο Παροχής Υπηρεσιών ΤΠΥ-E1-123\nΣελ.: 1/1",
+        ];
+        $result = PdfInvoiceBoundaries::propose(array_map(PdfInvoiceBoundaries::markers(...), $inputs));
+        $this->assertSame([[1, 1], [2, 2], [3, 4], [5, 5], [6, 6]], $result['ranges']);
+        $this->assertSame([], $result['review']);
+    }
+
     public function test_manual_review_must_cover_all_pages_in_order(): void
     {
         $this->assertSame([[1,3],[4,4],[5,6]], PdfInvoiceBoundaries::parseRanges('1–3, 4, 5-6',6));

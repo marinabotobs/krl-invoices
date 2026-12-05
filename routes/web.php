@@ -70,7 +70,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/', 'store')->middleware('throttle:5,1')->name('store');
         Route::get('/{batch}', 'show')->name('show');
         Route::get('/{batch}/status', 'status')->middleware('throttle:40,1')->name('status');
+        Route::get('/{batch}/preview/{page}', 'previewPage')->whereNumber('page')->middleware('throttle:90,1')->name('preview-page');
         Route::post('/{batch}/confirm', 'confirm')->middleware('throttle:5,1')->name('confirm');
+        Route::post('/{batch}/analyse', 'analyse')->middleware('throttle:5,1')->name('analyse');
         Route::get('/{batch}/file/{part?}', 'download')->name('download');
         Route::delete('/{batch}', 'destroy')->name('destroy');
     });
