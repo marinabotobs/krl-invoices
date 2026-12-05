@@ -14,7 +14,7 @@ final class PdfInvoiceBatchProcessor
 
     public static function available(int $company): bool
     {
-        if (! config('invoice-pdf-batches.enabled') || ! SoftoneGateway::demo($company)) {
+        if (! config('invoice-pdf-batches.enabled') || (! SoftoneGateway::demo($company) && ! PdfInvoiceBatchAnalysisPolicy::usesClaude($company))) {
             return false;
         }
         foreach (['pdfinfo', 'pdftotext', 'pdfseparate', 'pdfunite'] as $name) {
@@ -161,6 +161,15 @@ final class PdfInvoiceBatchProcessor
 
     private function ocr(string $source, string $folder, int $page): string
     {
+        $ocr = config('invoice-pdf-batches.ocr_bin');
+        if (PHP_OS_FAMILY === 'Linux' && is_string($ocr) && $ocr !== '' && is_executable($ocr) && self::canPreviewPage()) {
+            $raster = $this->run(['pdftoppm','-f',(string)$page,'-l',(string)$page,'-scale-to','1800','-gray','-singlefile',$source],12);
+            $process = new Process([$ocr,'stdin','stdout','-l','ell+eng'],env:['OMP_THREAD_LIMIT'=>'1'],input:$raster,timeout:15);
+
+            return $process->mustRun()->getOutput();
+        }
+
+
         $binary = config('softone.local_scan_binary');
         if (PHP_OS_FAMILY !== 'Darwin' || ! is_string($binary) || ! is_executable($binary)) return '';
         $temp = $folder.'/ocr-'.$page.'.pdf';

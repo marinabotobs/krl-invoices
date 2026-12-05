@@ -6,7 +6,7 @@ use App\Jobs\{AnalyseInvoicePdfPart,DispatchInvoicePdfBatchAnalyses,ProcessInvoi
 use App\Models\AccountingClient;
 use App\Models\Company;
 use App\Models\{InvoicePdfBatch,InvoicePdfBatchImport};
-use App\Services\PdfInvoiceBatchProcessor;
+use App\Services\{PdfInvoiceBatchAnalysisPolicy,PdfInvoiceBatchProcessor};
 use App\Services\PdfInvoiceBoundaries;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Bus,DB};
@@ -142,7 +142,7 @@ final class InvoicePdfBatchController
 
         $automaticParts = [];
         if (isset($fields['analyse_after_split'])) {
-            abort_unless(app(\App\Services\LocalInvoiceScanner::class)->available(),409);
+            abort_unless(PdfInvoiceBatchAnalysisPolicy::canAnalyse((int)$selected->company_id),409);
             foreach ($processor->classifyRanges($batch,$ranges) as $index => $kind) {
                 if ($kind === 'invoice' && $ranges[$index][1]-$ranges[$index][0]+1 <= 8) $automaticParts[] = $index+1;
             }
@@ -174,7 +174,7 @@ final class InvoicePdfBatchController
     {
         $selected = $this->client($request,$client);
         $record = $this->batch($selected,$batch);
-        abort_unless($record->state === 'ready' && app(\App\Services\LocalInvoiceScanner::class)->available(),409);
+        abort_unless($record->state === 'ready' && PdfInvoiceBatchAnalysisPolicy::canAnalyse((int)$selected->company_id),409);
         $fields = $request->validate(['parts'=>'required|array|min:1|max:200','parts.*'=>'required|integer|min:1|max:200|distinct']);
         $parts = array_map('intval',$fields['parts']);
         $kinds = $processor->importKinds($record);

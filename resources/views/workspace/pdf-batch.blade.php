@@ -106,13 +106,16 @@
                         </details>
                         @error('confirm_ranges') <p role="alert">{{ $message }}</p> @enderror
                         <p id="pdf-review-status" role="status" aria-live="polite"></p>
-                        @if(app(\App\Services\LocalInvoiceScanner::class)->available())
+                        @if(\App\Services\PdfInvoiceBatchAnalysisPolicy::canAnalyse((int)$client->company_id))
                             <input type="hidden" name="confirm_ranges" value="1">
                             <button class="iai-work-primary" type="submit" name="analyse_after_split" value="1">Επιβεβαίωση και ανάλυση τιμολογίων</button>
                             <button class="iai-work-secondary" type="submit">Μόνο διαχωρισμός</button>
                             <p><small>Η ανάλυση ξεκινά αυτόματα μετά τον διαχωρισμό για όσα αναγνωρίζονται ως τιμολόγια. Τα υπόλοιπα μένουν για επιλογή ή λήψη.</small></p>
                         @else
                             <button class="iai-work-primary" type="submit" name="confirm_ranges" value="1">Επιβεβαίωση και διαχωρισμός</button>
+                        @endif
+                        @if(\App\Services\PdfInvoiceBatchAnalysisPolicy::usesClaude((int)$client->company_id))
+                            <p><small>Για την ανάλυση, τα αναγνωρισμένα τιμολόγια αποστέλλονται στην υπηρεσία Claude της Anthropic. Δεν στέλνεται το αρχικό ενιαίο PDF.</small></p>
                         @endif
                         <p><small>Για ψηφιακές υπογραφές, κράτησε το πρωτότυπο.</small></p>
                     </form>
@@ -121,7 +124,7 @@
             @elseif($batch->state === 'ready')
                 @php
                     $pendingAnalysis = $imports->contains(fn ($item) => in_array($item->state, ['queued','scanning'], true));
-                    $localScanner = app(\App\Services\LocalInvoiceScanner::class)->available();
+                    $localScanner = \App\Services\PdfInvoiceBatchAnalysisPolicy::canAnalyse((int)$client->company_id);
                     $completedCount = $imports->where('state','complete')->count();
                 @endphp
                 <h2>Ανάλυση τιμολογίων από το PDF</h2>
@@ -135,7 +138,7 @@
                     </p>
                 @endif
                 @unless($localScanner)
-                    <p class="iai-pdf-warning">Η τοπική ανάλυση δεν είναι διαθέσιμη. Μπορείς να κατεβάσεις τα χωριστά PDF.</p>
+                    <p class="iai-pdf-warning">Η ανάλυση δεν είναι διαθέσιμη. Μπορείς να κατεβάσεις τα χωριστά PDF.</p>
                 @endunless
                 <form method="post" action="{{ route('accounting.clients.pdf-batches.analyse', [$client->id,$batch->id]) }}" class="iai-erp-form iai-pdf-analysis">
                     @csrf
@@ -161,7 +164,7 @@
                                                     'quota' => 'Δεν προστέθηκε: έλεγξε το διαθέσιμο όριο.',
                                                     'not_invoice' => 'Δεν επιβεβαιώθηκε ως τιμολόγιο.',
                                                     'size' => 'Δεν προστέθηκε: όριο 8 σελίδων ή 10 MB.',
-                                                    'unavailable' => 'Η τοπική ανάλυση δεν είναι διαθέσιμη.',
+                                                    'unavailable' => 'Η ανάλυση δεν είναι διαθέσιμη.',
                                                     default => 'Δεν ολοκληρώθηκε η ανάλυση. Το PDF παραμένει διαθέσιμο.',
                                                 } }}
                                                 @elseif($entry) Σε αναμονή ανάλυσης
@@ -182,6 +185,9 @@
                     @error('parts.*') <p role="alert">{{ $message }}</p> @enderror
                     @if($localScanner && collect($batch->ranges)->contains(fn ($range,$key) => !$imports->has($key+1) && ($importKinds[$key]??null)!=='agreement' && $range[1]-$range[0]+1<=8))
                         <button class="iai-work-primary" type="submit">Ανάλυση και προσθήκη επιλεγμένων</button>
+                    @endif
+                    @if(\App\Services\PdfInvoiceBatchAnalysisPolicy::usesClaude((int)$client->company_id))
+                        <p><small>Μόνο τα επιλεγμένα PDF αποστέλλονται στην υπηρεσία Claude της Anthropic για ανάλυση.</small></p>
                     @endif
                     <p><small>Τα αποτελέσματα μπαίνουν στη λίστα για έλεγχο. Δεν γίνεται αποστολή σε ERP ή myDATA.</small></p>
                 </form>

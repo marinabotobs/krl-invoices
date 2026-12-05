@@ -10,8 +10,8 @@
 
 ## Gate before enabling production
 
-1. The splitter is explicitly demo-only today, and the analysis job uses a macOS-only local scanner. Do not remove the demo guard or reuse the private worker as a production service. Ship and validate an approved Linux-compatible extractor (or the approved existing OCR provider), and leave it off for accounts outside the pilot.
-2. On isolated production-like staging, verify Poppler, including `pdftoppm` for preview, private file storage and request size limits, the schema migration, and a dedicated `invoice-pdf-batches` database worker using the same database as the application. Queue dispatch inside the batch transaction assumes that shared database.
+1. The Linux backend reuses the configured Claude extractor. Both `INVOICEAI_PDF_BATCH_ENABLED` and `INVOICEAI_PDF_BATCH_CLAUDE_ENABLED` must be explicitly enabled, and exactly one company ID is allowlisted via `INVOICEAI_PDF_BATCH_CLAUDE_COMPANY_ID`. These settings default to off. Disclose the processor before enabling for any customer; do not broaden the allowlist. The local demo retains its local scanner.
+2. On isolated production-like staging, verify Poppler, including `pdftoppm` for preview, optional Tesseract with English/Greek OCR data for scanned boundaries, private file storage and request size limits, the schema migration, and a dedicated `invoice-pdf-batches` database worker using the same database as the application. Queue dispatch inside the batch transaction assumes that shared database.
 3. Test a scanned packet, a digitally signed non-invoice among invoice pages, quota boundaries, partial failures, hard worker termination/reservation cleanup, and retry/reimport behavior. Add explicit approval and deployment smoke tests before exposing this feature to a pilot customer.
 4. Production has independent transactional-email changes. Reconcile that overlay with its release branch before any application deploy; this PR does not include unrelated mail or myDATA changes.
 

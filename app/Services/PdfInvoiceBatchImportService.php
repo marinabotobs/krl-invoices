@@ -21,7 +21,7 @@ final class PdfInvoiceBatchImportService
         $reason = 'processing';
         try {
             if (!$batch || $batch->state !== 'ready' || !$user || !$user->isAdmin() || !$company?->isAccountingOffice()
-                || (int)$user->company_id !== (int)$company->id || !SoftoneGateway::demo((int)$company->id)
+                || (int)$user->company_id !== (int)$company->id || !PdfInvoiceBatchProcessor::available((int)$company->id)
                 || !AccountingClient::where('company_id',$company->id)->whereKey($batch->accounting_client_id)->exists()) {
                 throw new RuntimeException('Scope');
             }
@@ -32,9 +32,10 @@ final class PdfInvoiceBatchImportService
                 $reason = 'size';
                 throw new RuntimeException('Unsupported input');
             }
-            if (!app(LocalInvoiceScanner::class)->available()) {
+            $useClaude = PdfInvoiceBatchAnalysisPolicy::usesClaude((int)$company->id);
+            if (!PdfInvoiceBatchAnalysisPolicy::canAnalyse((int)$company->id)) {
                 $reason = 'unavailable';
-                throw new RuntimeException('Local scanner not available');
+                throw new RuntimeException('Invoice analyser not available');
             }
             $unlimited = SoftoneGateway::unlimitedPreviewUploads($user,(int)$company->id) || $user->is_super_admin;
             if (!$unlimited) {
@@ -54,7 +55,17 @@ final class PdfInvoiceBatchImportService
             $reason = 'processing';
             $path = 'invoices/'.bin2hex(random_bytes(24)).'.pdf';
             if (!$disk->copy($source,$path)) throw new RuntimeException('Copy failed');
-            $data = app(LocalInvoiceScanner::class)->scan($path);
+            $data = $useClaude
+                ? app(ClaudeInvoiceExtractor::class)->extractBatchInvoice($path,Invoice::FILE_DISK)
+                : app(LocalInvoiceScanner::class)->scan($path);
+            if ($useClaude && (blank($data['invoice_number'] ?? null) || blank($data['issuer']['name'] ?? null))) {
+                $reason = 'not_invoice';
+                throw new RuntimeException('Invoice identity unavailable');
+            }
+            if ($useClaude) {
+                // Don't retain the model response in batch imports; the parsed fields suffice for review.
+                unset($data['raw_response']);
+            }
             $metadata = LocalInvoiceScanner::metadata($data['raw_response'] ?? null);
             if (!empty($metadata['order_confirmation']) || (!$import->known_invoice && (
                 empty($data['invoice_number']) || empty($data['issuer']['vat_number'])))) {
