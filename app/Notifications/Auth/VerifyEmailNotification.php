@@ -14,6 +14,12 @@ class VerifyEmailNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
+    public function viaQueues(): array
+    {
+        return ['mail' => 'invoiceai-mail'];
+    }
+
+
     public function via(object $notifiable): array
     {
         return ['mail'];

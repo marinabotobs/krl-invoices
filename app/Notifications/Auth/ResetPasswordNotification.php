@@ -12,6 +12,12 @@ class ResetPasswordNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
+    public function viaQueues(): array
+    {
+        return ['mail' => 'invoiceai-mail'];
+    }
+
+
     public string $token;
 
     public function __construct(string $token)

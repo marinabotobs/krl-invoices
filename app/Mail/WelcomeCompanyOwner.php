@@ -19,7 +19,6 @@ class WelcomeCompanyOwner extends Mailable implements ShouldQueue
     public User $user;
     public Company $company;
     public Plan $plan;
-    public string $password;
     public string $gracePeriodEnd;
 
     /**
@@ -29,14 +28,13 @@ class WelcomeCompanyOwner extends Mailable implements ShouldQueue
         User $user,
         Company $company,
         Plan $plan,
-        string $password,
         string $gracePeriodEnd
     ) {
         $this->user = $user;
         $this->company = $company;
         $this->plan = $plan;
-        $this->password = $password;
         $this->gracePeriodEnd = $gracePeriodEnd;
+        $this->onQueue('invoiceai-mail');
     }
 
     /**

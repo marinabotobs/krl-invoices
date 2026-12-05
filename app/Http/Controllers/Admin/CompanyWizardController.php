@@ -182,7 +182,6 @@ class CompanyWizardController extends Controller
                     $user,
                     $company,
                     $plan,
-                    $wizardData['owner_password'],
                     $wizardData['grace_period_end']
                 ));
             });

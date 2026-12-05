@@ -18,3 +18,9 @@
 ## Rehearsal
 
 Use synthetic files only: a mixed packet with two invoices plus an agreement, and a large packet with multi-page invoices. Confirm page groups, verify only invoices enter the selected client's review list, run the action twice, and confirm the record count does not change on the second attempt.
+
+## Operational release parity
+
+- The application mail queue, Reply-To configuration, and passwordless owner welcome are part of the release. Preserve the active environment values and the separate PDF and transactional-mail schedules; do not run the default queue as part of this deployment.
+- Keep the original file and selected parts private. The per-site web-server body limit must accommodate the PHP and Laravel limits in this release; the PHP overrides in `public/.user.ini` are site-local. Apply only the reviewed additive batch migrations.
+- Do not use a historical Forge deploy recipe for a newer main commit. Rebuild the deployment preflight against the exact reviewed revision and current active release. A repository merge alone does not switch the active Forge release.
