@@ -67,12 +67,12 @@ Route::middleware('auth')->group(function () {
 
     Route::prefix('/accounting/clients/{client}/pdf-batches')->name('accounting.clients.pdf-batches.')->controller(\App\Http\Controllers\InvoicePdfBatchController::class)->group(function () {
         Route::get('/', 'index')->name('index');
-        Route::post('/', 'store')->middleware('throttle:5,1')->name('store');
+        Route::post('/', 'store')->middleware('throttle:5,1,pdf-batch-store:')->name('store');
         Route::get('/{batch}', 'show')->name('show');
-        Route::get('/{batch}/status', 'status')->middleware('throttle:40,1')->name('status');
-        Route::get('/{batch}/preview/{page}', 'previewPage')->whereNumber('page')->middleware('throttle:90,1')->name('preview-page');
-        Route::post('/{batch}/confirm', 'confirm')->middleware('throttle:5,1')->name('confirm');
-        Route::post('/{batch}/analyse', 'analyse')->middleware('throttle:5,1')->name('analyse');
+        Route::get('/{batch}/status', 'status')->middleware('throttle:40,1,pdf-batch-status:')->name('status');
+        Route::get('/{batch}/preview/{page}', 'previewPage')->whereNumber('page')->middleware('throttle:90,1,pdf-batch-preview-page:')->name('preview-page');
+        Route::post('/{batch}/confirm', 'confirm')->middleware('throttle:5,1,pdf-batch-confirm:')->name('confirm');
+        Route::post('/{batch}/analyse', 'analyse')->middleware('throttle:5,1,pdf-batch-analyse:')->name('analyse');
         Route::get('/{batch}/file/{part?}', 'download')->name('download');
         Route::delete('/{batch}', 'destroy')->name('destroy');
     });
