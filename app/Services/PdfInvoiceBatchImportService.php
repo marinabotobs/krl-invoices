@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\{AccountingClient,Company,Invoice,InvoicePdfBatch,InvoicePdfBatchImport,User};
+use App\Models\{AccountingClient,Company,Invoice,InvoicePdfBatch,InvoicePdfBatchImport,InvoiceUsage,TrialEntitlement,User};
 use Illuminate\Support\Facades\{DB,Storage};
 use RuntimeException;
 use Throwable;
@@ -16,8 +16,6 @@ final class PdfInvoiceBatchImportService
         $batch = InvoicePdfBatch::find($import->batch_id);
         $user = User::find($import->requested_by);
         $company = $batch ? Company::find($batch->company_id) : null;
-        $path = $trial = $reservation = null;
-        $trialTaken = false;
         $reason = 'processing';
         try {
             if (!$batch || $batch->state !== 'ready' || !$user || !$user->isAdmin() || !$company?->isAccountingOffice()
@@ -38,25 +36,37 @@ final class PdfInvoiceBatchImportService
                 throw new RuntimeException('Invoice analyser not available');
             }
             $unlimited = SoftoneGateway::unlimitedPreviewUploads($user,(int)$company->id) || $user->is_super_admin;
-            if (!$unlimited) {
-                $reason = 'quota';
-                $trial = $company->governingTrial();
-                if ($trial) {
-                    if (!$trial->reserveSlot()) throw new RuntimeException('Trial unavailable');
-                    $trialTaken = true;
-                } elseif ($company->hasManualInvoiceContract()) {
-                    $reservation = $company->reserveManualInvoiceSlot();
-                    if (!$reservation) throw new RuntimeException('Contract unavailable');
-                } elseif (!$company->canCreateInvoice()) {
-                    throw new RuntimeException('Quota unavailable');
-                }
-            }
-
-            $reason = 'processing';
+            $reason = 'quota';
             $path = 'invoices/'.bin2hex(random_bytes(24)).'.pdf';
+            DB::transaction(function () use ($company,$import,$path,$unlimited): void {
+                $active = InvoicePdfBatchImport::whereKey($import->id)->lockForUpdate()->firstOrFail();
+                if ($active->state !== 'scanning') throw new RuntimeException('Run is no longer active');
+                $kind = $id = null;
+                if (!$unlimited) {
+                    $trial = $company->governingTrial();
+                    if ($trial) {
+                        if (!$trial->reserveSlot()) throw new RuntimeException('Trial unavailable');
+                        $kind = 'trial'; $id = $trial->id;
+                    } elseif ($company->hasManualInvoiceContract()) {
+                        $reservation = $company->reserveManualInvoiceSlot();
+                        if (!$reservation) throw new RuntimeException('Contract unavailable');
+                        $kind = 'monthly'; $id = $reservation->id;
+                    } elseif ($company->hasInvoiceEntitlement() && $company->invoiceLimit() > 0) {
+                        $usage = InvoiceUsage::getCurrentMonthUsage($company->id);
+                        if (InvoiceUsage::whereKey($usage->id)->where('count','<',$company->invoiceLimit())->increment('count') !== 1) {
+                            throw new RuntimeException('Quota unavailable');
+                        }
+                        $kind = 'monthly'; $id = $usage->id;
+                    } else {
+                        throw new RuntimeException('Quota unavailable');
+                    }
+                }
+                $active->update(['reservation_kind'=>$kind,'reservation_id'=>$id,'working_path'=>$path]);
+            });
+            $reason = 'processing';
             if (!$disk->copy($source,$path)) throw new RuntimeException('Copy failed');
             $data = $useClaude
-                ? app(ClaudeInvoiceExtractor::class)->extractBatchInvoice($path,Invoice::FILE_DISK)
+                ? app(PdfInvoiceBatchClaude::class)->extract($path)
                 : app(LocalInvoiceScanner::class)->scan($path);
             if ($useClaude && (blank($data['invoice_number'] ?? null) || blank($data['issuer']['name'] ?? null))) {
                 $reason = 'not_invoice';
@@ -64,7 +74,8 @@ final class PdfInvoiceBatchImportService
             }
             if ($useClaude) {
                 // Don't retain the model response in batch imports; the parsed fields suffice for review.
-                unset($data['raw_response']);
+                $data['raw_response'] = is_numeric($data['payable'] ?? null)
+                    ? json_encode(['batch_payable'=>(float)$data['payable']],JSON_THROW_ON_ERROR) : null;
             }
             $metadata = LocalInvoiceScanner::metadata($data['raw_response'] ?? null);
             if (!empty($metadata['order_confirmation']) || (!$import->known_invoice && (
@@ -73,17 +84,33 @@ final class PdfInvoiceBatchImportService
                 throw new RuntimeException('Could not confirm document type');
             }
 
-            DB::transaction(function () use ($batch,$company,$user,$import,$data,$path,$unlimited,$trialTaken,$reservation): void {
+            DB::transaction(function () use ($batch,$company,$user,$import,$data,$path): void {
+                $active = InvoicePdfBatchImport::whereKey($import->id)->lockForUpdate()->firstOrFail();
+                if ($active->state !== 'scanning' || $active->working_path !== $path) throw new RuntimeException('Run is no longer active');
                 $invoice = InvoiceUploadWriter::persist($data,$path,'PDF-'.substr($batch->id,0,8).'-'.$import->part.'.pdf',
                     $user->id,$company->id,$batch->accounting_client_id);
-                if (!$unlimited && !$trialTaken && !$reservation) $company->incrementInvoiceUsage();
-                $import->update(['state'=>'complete','invoice_id'=>$invoice->id,'reason'=>null]);
+                $active->update(['state'=>'complete','invoice_id'=>$invoice->id,'reason'=>null,
+                    'reservation_kind'=>null,'reservation_id'=>null,'working_path'=>null]);
             });
         } catch (Throwable) {
-            if ($trialTaken) $trial->releaseSlot();
-            if ($reservation) $company->releaseManualInvoiceSlot($reservation);
-            if ($path) Storage::disk(Invoice::FILE_DISK)->delete($path);
-            $import->update(['state'=>'failed','reason'=>$reason]);
+            self::fail($import->id,$reason);
         }
+    }
+
+    public static function fail(int $id, string $reason = 'processing'): void
+    {
+        $path = DB::transaction(function () use ($id,$reason): ?string {
+            $record = InvoicePdfBatchImport::whereKey($id)->lockForUpdate()->first();
+            if (!$record || !in_array($record->state,['queued','scanning'],true)) return null;
+            if ($record->reservation_kind === 'trial') TrialEntitlement::find($record->reservation_id)?->releaseSlot();
+            if ($record->reservation_kind === 'monthly') {
+                InvoiceUsage::whereKey($record->reservation_id)->where('count','>',0)->decrement('count');
+            }
+            $path = $record->working_path;
+            $record->update(['state'=>'failed','reason'=>$reason,'reservation_kind'=>null,
+                'reservation_id'=>null,'working_path'=>null]);
+            return $path;
+        });
+        if (is_string($path) && preg_match('/\Ainvoices\/[a-f0-9]{48}\.pdf\z/D',$path)) Storage::disk(Invoice::FILE_DISK)->delete($path);
     }
 }

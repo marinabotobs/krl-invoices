@@ -2,7 +2,6 @@
 
 namespace App\Jobs;
 
-use App\Models\InvoicePdfBatchImport;
 use App\Services\PdfInvoiceBatchImportService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -28,7 +27,6 @@ final class AnalyseInvoicePdfPart implements ShouldQueue
 
     public function failed(?Throwable $error): void
     {
-        InvoicePdfBatchImport::whereKey($this->importId)->whereIn('state', ['queued','scanning'])
-            ->update(['state'=>'failed','reason'=>'processing']);
+        PdfInvoiceBatchImportService::fail($this->importId);
     }
 }

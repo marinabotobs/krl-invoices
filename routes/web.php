@@ -71,6 +71,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/{batch}', 'show')->name('show');
         Route::get('/{batch}/status', 'status')->middleware('throttle:40,1,pdf-batch-status:')->name('status');
         Route::get('/{batch}/preview/{page}', 'previewPage')->whereNumber('page')->middleware('throttle:90,1,pdf-batch-preview-page:')->name('preview-page');
+        Route::post('/{batch}/suggest', 'suggest')->middleware('throttle:2,1,pdf-batch-suggest:')->name('suggest');
         Route::post('/{batch}/confirm', 'confirm')->middleware('throttle:5,1,pdf-batch-confirm:')->name('confirm');
         Route::post('/{batch}/analyse', 'analyse')->middleware('throttle:5,1,pdf-batch-analyse:')->name('analyse');
         Route::get('/{batch}/file/{part?}', 'download')->name('download');

@@ -6,7 +6,7 @@ use App\Jobs\{AnalyseInvoicePdfPart,DispatchInvoicePdfBatchAnalyses,ProcessInvoi
 use App\Models\AccountingClient;
 use App\Models\Company;
 use App\Models\{InvoicePdfBatch,InvoicePdfBatchImport};
-use App\Services\{PdfInvoiceBatchAnalysisPolicy,PdfInvoiceBatchProcessor};
+use App\Services\{PdfInvoiceBatchAnalysisPolicy,PdfInvoiceBatchHaikuProposal,PdfInvoiceBatchProcessor};
 use App\Services\PdfInvoiceBoundaries;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Bus,DB};
@@ -127,6 +127,28 @@ final class InvoicePdfBatchController
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    public function suggest(Request $request, string $client, string $batch, PdfInvoiceBatchHaikuProposal $analyser)
+    {
+        $selected = $this->client($request,$client);
+        $record = $this->batch($selected,$batch);
+        abort_unless(PdfInvoiceBatchHaikuProposal::available($record),404);
+        $request->validate(['send_to_claude'=>'accepted']);
+        try {
+            $plan = $analyser->propose($record);
+            DB::transaction(function () use ($record,$plan): void {
+                $active = InvoicePdfBatch::whereKey($record->id)->lockForUpdate()->firstOrFail();
+                abort_unless($active->state === 'review',409);
+                Storage::disk('local')->put($active->directory().'/claude-groups.json',json_encode($plan,JSON_THROW_ON_ERROR));
+                $active->update(['ranges'=>array_map(fn ($entry)=>[$entry[0],$entry[1]],$plan), 'review_pages'=>[]]);
+            });
+        } catch (Throwable) {
+            return back()->with('error','Δεν δημιουργήθηκε πρόταση Claude. Μπορείς να ελέγξεις ή να χωρίσεις το αρχείο χειροκίνητα.');
+        }
+
+        return redirect()->route('accounting.clients.pdf-batches.show',[$selected->id,$record->id])
+            ->with('success','Η πρόταση του Claude είναι έτοιμη. Έλεγξε τις ομάδες πριν επιβεβαιώσεις.');
     }
 
     public function confirm(Request $request, string $client, string $batch, PdfInvoiceBatchProcessor $processor)

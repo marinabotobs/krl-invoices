@@ -42,6 +42,16 @@ final class PdfInvoiceBatchProcessor
             '-scale-to', '1400', '-singlefile', '-png', $original], 12);
     }
 
+    public function printedInvoiceNumber(string $pdf): ?string
+    {
+        try {
+            $read = $this->run(['pdftotext','-layout','-enc','UTF-8','-f','1','-l','1',$pdf,'-'],5);
+            return PdfInvoiceBoundaries::markers($read)['number'];
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
     public function improveWeakTextProposal(InvoicePdfBatch $batch): ?array
     {
         if ($batch->state !== 'review' || count($batch->ranges ?? []) !== 1
@@ -77,11 +87,19 @@ final class PdfInvoiceBatchProcessor
                 $kinds = array_map(fn ($page) => PdfInvoiceBoundaries::markers($page)['kind'], $pages);
             }
 
-            return array_map(function ($range) use ($kinds) {
+            $aiPath = $batch->directory().'/claude-groups.json';
+            $aiGroups = $disk->exists($aiPath) ? json_decode($disk->get($aiPath),true,20,JSON_THROW_ON_ERROR) : [];
+
+            return array_map(function ($range) use ($kinds,$aiGroups) {
                 [$first,$last] = $range;
                 $inside = array_slice($kinds,$first-1,$last-$first+1);
-                // Don't auto-import any group with a recognizable agreement anywhere in it.
-                return in_array('agreement',$inside,true) ? 'agreement' : ($inside[0] ?? 'unknown');
+                if (in_array('agreement',$inside,true)) return 'agreement';
+                foreach ($aiGroups as [$a,$b,$kind]) {
+                    if ($kind === 'agreement' && $a <= $last && $b >= $first) return 'agreement';
+                    if ($a === $first && $b === $last && $kind==='other') return 'unknown';
+                }
+                // AI boundaries alone never turn an unknown document into an automatically queued invoice.
+                return $inside[0] ?? 'unknown';
             }, $ranges);
         } catch (Throwable) {
             return [];

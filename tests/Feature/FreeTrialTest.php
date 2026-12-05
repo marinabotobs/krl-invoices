@@ -458,7 +458,7 @@ class FreeTrialTest extends TestCase
 
     public function test_every_extraction_entry_point_is_quota_gated(): void
     {
-        // Web upload and REST API are the only ingestion paths (WhatsApp is outbound notifications only).
+        // Web upload, REST API and explicit PDF batch analysis are the ingestion paths.
         // A new entry point (e.g. inbound WhatsApp media) must use governingTrial()/reserveSlot() and be added here.
         $callers = [];
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path())) as $file) {
@@ -469,7 +469,7 @@ class FreeTrialTest extends TestCase
         }
         sort($callers);
 
-        $this->assertSame(['Http/Controllers/Api/InvoiceController.php', 'Http/Controllers/InvoiceController.php'], $callers);
+        $this->assertSame(['Http/Controllers/Api/InvoiceController.php', 'Http/Controllers/InvoiceController.php', 'Services/PdfInvoiceBatchImportService.php'], $callers);
         foreach ($callers as $caller) {
             $code = file_get_contents(app_path($caller));
             $this->assertStringContainsString('governingTrial()', $code);

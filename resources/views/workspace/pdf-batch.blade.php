@@ -49,6 +49,16 @@
                 @if($flags)
                     <p class="iai-pdf-warning"><strong>Οι προτάσεις δεν είναι βέβαιες.</strong> Έλεγξε τις επισημασμένες σελίδες πριν συνεχίσεις.</p>
                 @endif
+                @if(\App\Services\PdfInvoiceBatchHaikuProposal::available($batch))
+                    <details>
+                        <summary>Πρόταση διαχωρισμού με Claude</summary>
+                        <p>Για αυτή την προαιρετική πρόταση, αποστέλλεται στην Anthropic ολόκληρο το αρχικό PDF, μαζί με τυχόν μη τιμολογιακά έγγραφα. Μπορείς αντί γι’ αυτό να διορθώσεις τις σελίδες χειροκίνητα.</p>
+                        <form method="post" action="{{ route('accounting.clients.pdf-batches.suggest',[$client->id,$batch->id]) }}">
+                            @csrf
+                            <button class="iai-work-secondary" type="submit" name="send_to_claude" value="1">Αποστολή PDF στο Claude για πρόταση</button>
+                        </form>
+                    </details>
+                @endif
                 <div class="iai-pdf-review" data-pdf-review data-pages="{{ $batch->pages }}" data-review="{{ json_encode($flags ?? []) }}">
                     <section id="pdf-review-viewer" class="iai-pdf-viewer" aria-label="Προεπισκόπηση πρωτοτύπου">
                         <div class="iai-pdf-viewer-bar">
