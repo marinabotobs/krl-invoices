@@ -68,9 +68,14 @@ final class PdfInvoiceBatchProcessor
     public function classifyRanges(InvoicePdfBatch $batch, array $ranges): array
     {
         try {
-            $source = Storage::disk('local')->path($batch->directory().'/source.pdf');
-            $pages = explode("\f", $this->run(['pdftotext','-layout','-enc','UTF-8',$source,'-'],5));
-            $kinds = array_map(fn ($page) => PdfInvoiceBoundaries::markers($page)['kind'], $pages);
+            $disk = Storage::disk('local');
+            $path = $batch->directory().'/document-kinds.json';
+            $kinds = $disk->exists($path) ? json_decode($disk->get($path),true,4,JSON_THROW_ON_ERROR) : null;
+            if (!is_array($kinds) || count($kinds) !== $batch->pages) {
+                $source = $disk->path($batch->directory().'/source.pdf');
+                $pages = explode("\f", $this->run(['pdftotext','-layout','-enc','UTF-8',$source,'-'],5));
+                $kinds = array_map(fn ($page) => PdfInvoiceBoundaries::markers($page)['kind'], $pages);
+            }
 
             return array_map(function ($range) use ($kinds) {
                 [$first,$last] = $range;
@@ -118,6 +123,9 @@ final class PdfInvoiceBatchProcessor
             }
         }
         $plan = PdfInvoiceBoundaries::propose($markers);
+        // Keep only document categories, not OCR text or invoice identifiers.
+        $disk->put($batch->directory().'/document-kinds.json',
+            json_encode(array_column($markers, 'kind'), JSON_THROW_ON_ERROR));
         $batch->update(['state' => 'review', 'ranges' => $plan['ranges'], 'review_pages' => $plan['review']]);
     }
 
